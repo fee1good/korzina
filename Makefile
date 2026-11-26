@@ -1,0 +1,13 @@
+GOLANGCI_LINT ?= golangci-lint
+
+.PHONY: build test lint
+
+build:
+	go build ./...
+
+test:
+	go test ./...
+
+lint:
+	go vet ./...
+	$(GOLANGCI_LINT) run ./...

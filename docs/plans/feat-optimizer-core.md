@@ -72,13 +72,15 @@ data/                 catalog.json, nutrients.csv, norms.yaml, recipes.yaml
 
 ### Task 1: каркас модуля и биндинг HiGHS
 
-- [ ] `go.mod` (Go 1.27), `Makefile` с целями `build`, `test`, `lint`
-- [ ] `internal/highs`: тип `Problem` (cost, bounds, CSR-матрица по строкам,
+- [x] `go.mod` (Go 1.27), `Makefile` с целями `build`, `test`, `lint`
+- [x] `internal/highs`: тип `Problem` (cost, bounds, CSR-матрица по строкам,
       integrality, sense) и функция `Solve(Problem) (Solution, error)` через
       `Highs_mipCall`; статус модели маппится в Go-тип с `String()`
-- [ ] отключить вывод HiGHS в stdout (опция `output_flag=false` через
+- [x] отключить вывод HiGHS в stdout (опция `output_flag=false` через
       `Highs_create`/`Highs_passModel` либо эквивалент, если `mipCall` печатает)
-- [ ] тесты: маленькие LP и MIP с ответом, посчитанным вручную; недопустимая
+      (`Highs_mipCall` в 1.16 уже ставит `output_flag=false`, тишину
+      проверяет `TestSolveIsSilent` через перехват fd 1)
+- [x] тесты: маленькие LP и MIP с ответом, посчитанным вручную; недопустимая
       задача возвращает статус Infeasible, а не панику
 
 ### Task 2: каталог
