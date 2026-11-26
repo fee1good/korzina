@@ -194,6 +194,31 @@ func TestBaseline(t *testing.T) {
 	}
 }
 
+func TestBaselineShareOfOwnEnergy(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	res, err := p.Baseline(t.Context(), Request{Budget: 300, Members: family()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Purchases) == 0 {
+		t.Fatal("baseline bought nothing")
+	}
+	var total float64
+	kcalByCat := map[string]float64{}
+	for _, pc := range res.Purchases {
+		k := p.foods[pc.Category].Nutrients(pc.Grams)[nutrition.Kcal]
+		kcalByCat[pc.Category] += k
+		total += k
+	}
+	for cat, kcal := range kcalByCat {
+		if share := kcal / total; share > baselineShare+1e-6 {
+			t.Errorf("%s gives %.1f%% of basket energy, cap %.0f%%",
+				cat, 100*share, 100*baselineShare)
+		}
+	}
+}
+
 func TestBaselineExcludeDairy(t *testing.T) {
 	t.Parallel()
 	p := loadPlanner(t)

@@ -326,14 +326,20 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 	gives := func(pr product, n nutrition.Nutrient) float64 {
 		return p.foods[pr.item.Category].Nutrients(pr.grams)[n]
 	}
+	share := max(baselineShare, 1/float64(len(allowed)))
 	for _, cat := range slices.Sorted(maps.Keys(allowed)) {
-		var terms []term
+		var abs, rel []term
 		for j, pr := range prods {
+			k := gives(pr, nutrition.Kcal)
 			if pr.item.Category == cat {
-				terms = append(terms, term{ys[j], gives(pr, nutrition.Kcal)})
+				abs = append(abs, term{ys[j], k})
+				rel = append(rel, term{ys[j], (1 - share) * k})
+			} else {
+				rel = append(rel, term{ys[j], -share * k})
 			}
 		}
-		m.addRow(-highs.Inf, baselineShare*norm[nutrition.Kcal], terms)
+		m.addRow(-highs.Inf, baselineShare*norm[nutrition.Kcal], abs)
+		m.addRow(-highs.Inf, 0, rel)
 	}
 
 	kcal := make([]term, len(prods))
