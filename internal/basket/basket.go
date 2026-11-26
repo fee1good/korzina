@@ -60,6 +60,7 @@ type Request struct {
 	Exclude   []recipes.Tag
 	AtHome    map[string]float64
 	Pinned    map[string]int
+	Removed   []string
 	MaxRepeat int
 }
 
@@ -208,7 +209,8 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 
 	var dishes []dish
 	for _, d := range p.dishes {
-		if !excluded(d.recipe, req.Exclude) {
+		if !excluded(d.recipe, req.Exclude) &&
+			!slices.Contains(req.Removed, d.recipe.ID) {
 			dishes = append(dishes, d)
 		}
 	}
@@ -398,6 +400,11 @@ func (p *Planner) prepare(ctx context.Context, req Request) (nutrition.Vector, e
 			fail("at-home %q: grams must be non-negative, got %v", cat, g)
 		}
 	}
+	for _, id := range req.Removed {
+		if !slices.ContainsFunc(p.dishes, func(d dish) bool { return d.recipe.ID == id }) {
+			fail("unknown removed dish %q", id)
+		}
+	}
 	for _, id := range slices.Sorted(maps.Keys(req.Pinned)) {
 		if req.Pinned[id] < 0 {
 			fail("pinned %q: portions must not be negative, got %d", id, req.Pinned[id])
@@ -421,7 +428,7 @@ func (p *Planner) checkPinned(req Request, allowed []dish, norm nutrition.Vector
 		}
 		if slices.ContainsFunc(p.dishes, func(d dish) bool { return d.recipe.ID == id }) {
 			errs = append(errs, fmt.Errorf(
-				"%w: pinned dish %q is excluded", ErrInvalidRequest, id))
+				"%w: pinned dish %q is excluded or removed", ErrInvalidRequest, id))
 			continue
 		}
 		errs = append(errs, fmt.Errorf(

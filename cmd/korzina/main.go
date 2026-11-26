@@ -118,9 +118,12 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.StringVar(&opts.recipes, "recipes", "data/recipes.yaml", "recipes path")
 
 	pins := &countMap{}
+	removed := &idList{}
 	if opts.mode == modePlan {
 		fs.Var(home, "home", "food at home as category:grams, repeatable")
 		fs.Var(pins, "pin", "dish to keep as dish_id:portions, repeatable")
+		fs.Var(removed, "remove", "dish id to leave out of the menu, "+
+			"repeat or separate with commas")
 		fs.IntVar(&opts.req.MaxRepeat, "max-repeat", basket.DefaultMaxRepeat,
 			"max portions of one dish per family member")
 	}
@@ -147,6 +150,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	if len(pins.counts) > 0 {
 		opts.req.Pinned = pins.counts
 	}
+	opts.req.Removed = removed.ids
 	return opts, nil
 }
 

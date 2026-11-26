@@ -45,6 +45,7 @@ go run ./cmd/korzina plan --budget 3000 \
 | `--exclude` | «не едим»: `fish`, `meat`, `dairy`, `eggs`, через запятую или повтором |
 | `--home category:grams` | «есть дома»: категория из `data/catalog.json` и граммы |
 | `--pin dish_id:portions` | оставить блюдо из `data/recipes.yaml` не меньше заданных порций |
+| `--remove dish_id` | убрать блюдо из меню, через запятую или повтором |
 | `--max-repeat` | сколько порций одного блюда на человека, не меньше 1, по умолчанию 4 |
 | `--json` | машинный вывод |
 

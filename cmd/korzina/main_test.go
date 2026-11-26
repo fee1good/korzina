@@ -126,6 +126,26 @@ func TestPlanJSONMatchesRequest(t *testing.T) {
 	}
 }
 
+func TestRemovedDish(t *testing.T) {
+	stdout, stderr, code := cli(t, command("plan", "--budget", "3000",
+		"--remove", "buckwheat_liver,chicken_pilaf", "--remove", "pea_soup", "--json")...)
+	if code != exitOK {
+		t.Fatalf("exit code %d, stderr: %s", code, stderr)
+	}
+	var res jsonResult
+	if err := json.Unmarshal([]byte(stdout), &res); err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Dishes) == 0 {
+		t.Fatal("no dishes")
+	}
+	for _, d := range res.Dishes {
+		if slices.Contains([]string{"buckwheat_liver", "chicken_pilaf", "pea_soup"}, d.ID) {
+			t.Errorf("removed dish %q in plan", d.ID)
+		}
+	}
+}
+
 func TestPinnedDish(t *testing.T) {
 	stdout, stderr, code := cli(t, command("plan", "--budget", "3000",
 		"--pin", "pea_soup:5", "--json")...)
@@ -160,6 +180,12 @@ func TestErrors(t *testing.T) {
 			exitUsage, "flag provided but not defined"},
 		{"home in baseline", command("baseline", "--home", "buckwheat:500"),
 			exitUsage, "flag provided but not defined"},
+		{"remove in baseline", command("baseline", "--remove", "pea_soup"),
+			exitUsage, "flag provided but not defined"},
+		{"empty remove", command("plan", "--remove", "pea_soup,"),
+			exitUsage, "want dish ids"},
+		{"unknown remove", command("plan", "--budget", "3000", "--remove", "pizza"),
+			exitError, `unknown removed dish "pizza"`},
 		{"zero max repeat", command("plan", "--budget", "3000", "--max-repeat", "0"),
 			exitUsage, "--max-repeat must be at least 1"},
 		{"extra args", command("plan", "--budget", "3000", "extra"),

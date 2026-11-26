@@ -237,6 +237,33 @@ func TestBaselineExcludeDairy(t *testing.T) {
 	}
 }
 
+func TestPlanRemoveDish(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	req := Request{Budget: 3000, Members: family()}
+	res, err := p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Dishes) == 0 {
+		t.Fatal("no dishes")
+	}
+	removed := res.Dishes[0].ID
+	req.Removed = []string{removed}
+	res, err = p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Dishes) == 0 {
+		t.Fatal("no dishes after removal")
+	}
+	for _, d := range res.Dishes {
+		if d.ID == removed {
+			t.Errorf("removed dish %s still in plan with %d portions", d.ID, d.Portions)
+		}
+	}
+}
+
 func TestPlanPinnedAndMaxRepeat(t *testing.T) {
 	t.Parallel()
 	p := loadPlanner(t)
@@ -296,6 +323,11 @@ func TestPlanInvalidRequest(t *testing.T) {
 			r.Pinned = map[string]int{fishRecipe(t): 1}
 		}},
 		{"pinned over kcal cap", func(r *Request) { r.Pinned = map[string]int{"pea_soup": 500} }},
+		{"unknown removed", func(r *Request) { r.Removed = []string{"sushi"} }},
+		{"pinned removed", func(r *Request) {
+			r.Removed = []string{"pea_soup"}
+			r.Pinned = map[string]int{"pea_soup": 1}
+		}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

@@ -98,6 +98,30 @@ func (l *tagList) Set(s string) error {
 	return nil
 }
 
+type idList struct {
+	ids []string
+}
+
+func (l *idList) String() string {
+	if l == nil {
+		return ""
+	}
+	return strings.Join(l.ids, ",")
+}
+
+func (l *idList) Set(s string) error {
+	for part := range strings.SplitSeq(s, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			return fmt.Errorf("%q: want dish ids separated by commas", s)
+		}
+		if !slices.Contains(l.ids, part) {
+			l.ids = append(l.ids, part)
+		}
+	}
+	return nil
+}
+
 type gramsMap struct {
 	grams map[string]float64
 }
