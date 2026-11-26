@@ -2,6 +2,7 @@ package highs
 
 /*
 #cgo pkg-config: highs
+#include <stdlib.h>
 #include "interfaces/highs_c_api.h"
 */
 import "C"
@@ -10,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"time"
 	"unsafe"
 )
 
@@ -28,7 +30,14 @@ type Matrix struct {
 	Value []float64
 }
 
+type Options struct {
+	TimeLimit   time.Duration
+	MIPRelGap   float64
+	MIPMaxNodes int
+}
+
 type Problem struct {
+	Options     Options
 	Sense       Sense
 	Offset      float64
 	Cost        []float64
@@ -70,29 +79,41 @@ func Solve(p Problem) (Solution, error) {
 		}
 	}
 
-	colValue := make([]float64, numCol)
-	rowValue := make([]float64, numRow)
-	var modelStatus C.HighsInt
+	h := C.Highs_create()
+	if h == nil {
+		return Solution{}, errors.New("highs create failed")
+	}
+	defer C.Highs_destroy(h)
 
-	runStatus := C.Highs_mipCall(
+	if err := p.Options.apply(h); err != nil {
+		return Solution{}, err
+	}
+
+	passStatus := C.Highs_passMip(h,
 		C.HighsInt(numCol), C.HighsInt(numRow), C.HighsInt(numNz),
 		C.kHighsMatrixFormatRowwise, C.HighsInt(sense), C.double(p.Offset),
 		doubles(p.Cost), doubles(p.ColLower), doubles(p.ColUpper),
 		doubles(p.RowLower), doubles(p.RowUpper),
 		ints(start), ints(index), doubles(p.Rows.Value),
-		ints(integrality), doubles(colValue), doubles(rowValue),
-		&modelStatus,
+		ints(integrality),
 	)
+	if passStatus == C.kHighsStatusError {
+		return Solution{}, errors.New("highs pass model failed")
+	}
 
-	status := ModelStatus(modelStatus)
+	runStatus := C.Highs_run(h)
+	status := ModelStatus(C.Highs_getModelStatus(h))
 	if runStatus == C.kHighsStatusError {
 		return Solution{Status: status}, fmt.Errorf("highs run failed: %s", status)
 	}
 
 	sol := Solution{Status: status}
-	if status != StatusOptimal {
+	if !hasPrimal(h, status) {
 		return sol, nil
 	}
+	colValue := make([]float64, numCol)
+	rowValue := make([]float64, numRow)
+	C.Highs_getSolution(h, doubles(colValue), nil, doubles(rowValue), nil)
 	sol.ColValue = colValue
 	sol.RowValue = rowValue
 	sol.Objective = p.Offset
@@ -100,6 +121,60 @@ func Solve(p Problem) (Solution, error) {
 		sol.Objective += c * colValue[i]
 	}
 	return sol, nil
+}
+
+func (o Options) apply(h unsafe.Pointer) error {
+	var errs []error
+	setBool := func(name string, v bool) {
+		cname := C.CString(name)
+		defer C.free(unsafe.Pointer(cname))
+		var iv C.HighsInt
+		if v {
+			iv = 1
+		}
+		if C.Highs_setBoolOptionValue(h, cname, iv) == C.kHighsStatusError {
+			errs = append(errs, fmt.Errorf("set highs option %s", name))
+		}
+	}
+	setDouble := func(name string, v float64) {
+		cname := C.CString(name)
+		defer C.free(unsafe.Pointer(cname))
+		if C.Highs_setDoubleOptionValue(h, cname, C.double(v)) == C.kHighsStatusError {
+			errs = append(errs, fmt.Errorf("set highs option %s to %v", name, v))
+		}
+	}
+	setBool("output_flag", false)
+	if o.TimeLimit > 0 {
+		setDouble("time_limit", o.TimeLimit.Seconds())
+	}
+	if o.MIPRelGap > 0 {
+		setDouble("mip_rel_gap", o.MIPRelGap)
+	}
+	if o.MIPMaxNodes > 0 {
+		cname := C.CString("mip_max_nodes")
+		defer C.free(unsafe.Pointer(cname))
+		if C.Highs_setIntOptionValue(h, cname, C.HighsInt(o.MIPMaxNodes)) == C.kHighsStatusError {
+			errs = append(errs, fmt.Errorf("set highs option mip_max_nodes to %d", o.MIPMaxNodes))
+		}
+	}
+	return errors.Join(errs...)
+}
+
+func hasPrimal(h unsafe.Pointer, status ModelStatus) bool {
+	if status == StatusOptimal {
+		return true
+	}
+	if status != StatusTimeLimit && status != StatusIterationLimit &&
+		status != StatusSolutionLimit && status != StatusInterrupt {
+		return false
+	}
+	cname := C.CString("primal_solution_status")
+	defer C.free(unsafe.Pointer(cname))
+	var v C.HighsInt
+	if C.Highs_getIntInfoValue(h, cname, &v) == C.kHighsStatusError {
+		return false
+	}
+	return v == C.kHighsSolutionStatusFeasible
 }
 
 func (p Problem) validate() error {
@@ -128,6 +203,16 @@ func (p Problem) validate() error {
 	if len(m.Index) != len(m.Value) {
 		errs = append(errs, fmt.Errorf("matrix index length %d, value length %d",
 			len(m.Index), len(m.Value)))
+	}
+	if p.Options.TimeLimit < 0 {
+		errs = append(errs, fmt.Errorf("negative time limit %v", p.Options.TimeLimit))
+	}
+	if !(p.Options.MIPRelGap >= 0) {
+		errs = append(errs, fmt.Errorf("mip relative gap must be non-negative, got %v",
+			p.Options.MIPRelGap))
+	}
+	if p.Options.MIPMaxNodes < 0 || p.Options.MIPMaxNodes > math.MaxInt32 {
+		errs = append(errs, fmt.Errorf("mip max nodes out of range: %d", p.Options.MIPMaxNodes))
 	}
 	if max(numCol, numRow, len(m.Index)) > math.MaxInt32 {
 		errs = append(errs, errors.New("problem too large"))

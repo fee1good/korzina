@@ -6,6 +6,7 @@ import (
 	"os"
 	"syscall"
 	"testing"
+	"time"
 )
 
 const tol = 1e-6
@@ -204,6 +205,10 @@ func TestSolveInvalidProblem(t *testing.T) {
 		{name: "start end", mutate: func(p *Problem) { p.Rows.Start[3] = 3 }},
 		{name: "start decreases", mutate: func(p *Problem) { p.Rows.Start[1] = 3 }},
 		{name: "column index", mutate: func(p *Problem) { p.Rows.Index[0] = 2 }},
+		{name: "time limit", mutate: func(p *Problem) { p.Options.TimeLimit = -time.Second }},
+		{name: "rel gap", mutate: func(p *Problem) { p.Options.MIPRelGap = -0.1 }},
+		{name: "nan rel gap", mutate: func(p *Problem) { p.Options.MIPRelGap = math.NaN() }},
+		{name: "max nodes", mutate: func(p *Problem) { p.Options.MIPMaxNodes = -1 }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -213,6 +218,61 @@ func TestSolveInvalidProblem(t *testing.T) {
 				t.Fatal("expected error")
 			}
 		})
+	}
+}
+
+func TestSolveWithOptions(t *testing.T) {
+	p := knapsack(true)
+	p.Options = Options{TimeLimit: 5 * time.Second, MIPRelGap: 0.01, MIPMaxNodes: 100}
+	sol, err := Solve(p)
+	if err != nil {
+		t.Fatalf("solve: %v", err)
+	}
+	if sol.Status != StatusOptimal {
+		t.Fatalf("status = %s, want optimal", sol.Status)
+	}
+	if math.Abs(sol.Objective-20) > tol {
+		t.Errorf("objective = %v, want 20", sol.Objective)
+	}
+}
+
+func TestSolveStoppedEarlyKeepsIncumbent(t *testing.T) {
+	n := 30
+	p := Problem{
+		Sense:       Maximize,
+		Cost:        make([]float64, n),
+		ColLower:    make([]float64, n),
+		ColUpper:    make([]float64, n),
+		RowLower:    []float64{-Inf},
+		RowUpper:    []float64{0},
+		Rows:        Matrix{Start: []int{0, n}},
+		Integrality: make([]bool, n),
+		Options:     Options{MIPMaxNodes: 1},
+	}
+	var capacity float64
+	for i := range n {
+		w := float64(1000 + 37*i*i%911)
+		p.Cost[i] = w + float64(i%7)
+		p.ColUpper[i] = 1
+		p.Integrality[i] = true
+		p.Rows.Index = append(p.Rows.Index, i)
+		p.Rows.Value = append(p.Rows.Value, w)
+		capacity += w
+	}
+	p.RowUpper[0] = math.Floor(capacity / 2)
+
+	sol, err := Solve(p)
+	if err != nil {
+		t.Fatalf("solve: %v", err)
+	}
+	if sol.Status != StatusSolutionLimit {
+		t.Fatalf("status = %s, want solution limit", sol.Status)
+	}
+	if len(sol.ColValue) != n {
+		t.Fatalf("col values = %v, want %d values", sol.ColValue, n)
+	}
+	if sol.RowValue[0] > p.RowUpper[0]+tol {
+		t.Errorf("row value %v exceeds capacity %v", sol.RowValue[0], p.RowUpper[0])
 	}
 }
 

@@ -1,0 +1,464 @@
+package basket
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"maps"
+	"math"
+	"slices"
+	"testing"
+
+	"github.com/fee1good/korzina/internal/catalog"
+	"github.com/fee1good/korzina/internal/highs"
+	"github.com/fee1good/korzina/internal/nutrition"
+	"github.com/fee1good/korzina/internal/recipes"
+)
+
+const moneyTol = 1e-6
+
+func TestPlanFitsBudget(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	res, err := p.Plan(t.Context(), Request{Budget: 3000, Members: family()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Total > 3000+moneyTol {
+		t.Errorf("total %.2f exceeds budget 3000", res.Total)
+	}
+	if len(res.Dishes) == 0 || len(res.Purchases) == 0 {
+		t.Fatalf("empty plan: %d dishes, %d purchases", len(res.Dishes), len(res.Purchases))
+	}
+	assertTotal(t, res)
+	assertIngredientsBought(t, p, res, nil)
+
+	kcal := res.Coverage[nutrition.Kcal]
+	if kcal.Percent < 100*kcalMin-moneyTol || kcal.Percent > 100*kcalMax+moneyTol {
+		t.Errorf("kcal coverage %.1f%% outside %v-%v%%", kcal.Percent, 100*kcalMin, 100*kcalMax)
+	}
+	limit := DefaultMaxRepeat * len(family())
+	for _, d := range res.Dishes {
+		if d.Portions > limit {
+			t.Errorf("dish %s: %d portions, limit %d", d.ID, d.Portions, limit)
+		}
+	}
+	if len(res.Coverage) != int(nutrition.NumNutrients) {
+		t.Errorf("coverage has %d nutrients, want %d", len(res.Coverage), nutrition.NumNutrients)
+	}
+}
+
+func TestPlanExcludeFish(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	res, err := p.Plan(t.Context(), Request{
+		Budget:  3000,
+		Members: family(),
+		Exclude: []recipes.Tag{recipes.Fish},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Dishes) == 0 {
+		t.Fatal("no dishes")
+	}
+	fish := recipes.Fish.Categories()
+	for _, d := range res.Dishes {
+		r := recipeByID(t, d.ID)
+		if r.HasTag(recipes.Fish) {
+			t.Errorf("fish dish %s in plan", d.ID)
+		}
+	}
+	for _, pc := range res.Purchases {
+		if slices.Contains(fish, pc.Category) {
+			t.Errorf("fish product %s (%s) in plan", pc.Name, pc.Category)
+		}
+	}
+}
+
+func TestPlanAtHomeLowersCost(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	req := Request{Budget: 6000, Members: family()}
+	base, err := p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if short := base.Shortfalls(); len(short) > 0 {
+		t.Fatalf("base plan must cover norms, short: %v", short)
+	}
+
+	byCost := slices.Clone(base.Purchases)
+	slices.SortFunc(byCost, func(a, b Purchase) int { return cmp.Compare(b.Cost, a.Cost) })
+	req.AtHome = map[string]float64{}
+	for _, pc := range byCost[:3] {
+		req.AtHome[pc.Category] += pc.Grams
+	}
+
+	home, err := p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if home.Total >= base.Total {
+		t.Errorf("at-home total %.2f, want below %.2f (home %v)", home.Total, base.Total, req.AtHome)
+	}
+	assertIngredientsBought(t, p, home, req.AtHome)
+}
+
+func TestPlanTinyBudgetShowsShortfall(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	res, err := p.Plan(t.Context(), Request{Budget: 300, Members: family()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.Total > 300+moneyTol {
+		t.Errorf("total %.2f exceeds budget 300", res.Total)
+	}
+	assertTotal(t, res)
+	short := res.Shortfalls()
+	if !slices.ContainsFunc(short, func(c Coverage) bool { return c.Nutrient == nutrition.Kcal }) {
+		t.Errorf("kcal shortfall not reported: %v", short)
+	}
+	for _, c := range short {
+		if c.Percent >= c.Target || !(c.Norm > 0) {
+			t.Errorf("bad shortfall %+v", c)
+		}
+	}
+}
+
+func TestPlanNotWorseThanBaseline(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	req := Request{Budget: 3000, Members: family()}
+	plan, err := p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := p.Baseline(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []nutrition.Nutrient{nutrition.Protein, nutrition.VitC} {
+		got, ref := plan.Coverage[n].Percent, base.Coverage[n].Percent
+		if got < ref {
+			t.Errorf("%s: plan %.1f%%, baseline %.1f%%", n, got, ref)
+		}
+	}
+}
+
+func TestBaseline(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	req := Request{Budget: 3000, Members: family()}
+	res, err := p.Baseline(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Dishes) != 0 {
+		t.Errorf("baseline has dishes: %v", res.Dishes)
+	}
+	if len(res.Purchases) == 0 {
+		t.Fatal("baseline bought nothing")
+	}
+	if res.Total > req.Budget+moneyTol {
+		t.Errorf("total %.2f exceeds budget", res.Total)
+	}
+	assertTotal(t, res)
+
+	norm, err := p.norms.FamilyNorm(req.Members)
+	if err != nil {
+		t.Fatal(err)
+	}
+	kcalByCat := map[string]float64{}
+	for _, pc := range res.Purchases {
+		if !slices.Contains(baselineCategories, pc.Category) {
+			t.Errorf("category %s is not a baseline category", pc.Category)
+		}
+		kcalByCat[pc.Category] += p.foods[pc.Category].Nutrients(pc.Grams)[nutrition.Kcal]
+	}
+	for cat, kcal := range kcalByCat {
+		if kcal > baselineShare*norm[nutrition.Kcal]+moneyTol {
+			t.Errorf("%s gives %.0f kcal, cap %.0f", cat, kcal, baselineShare*norm[nutrition.Kcal])
+		}
+	}
+	kcal := res.Coverage[nutrition.Kcal].Percent
+	if kcal < 100*kcalMin-moneyTol || kcal > 100*kcalMax+moneyTol {
+		t.Errorf("kcal coverage %.1f%% outside corridor", kcal)
+	}
+}
+
+func TestBaselineExcludeDairy(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	res, err := p.Baseline(t.Context(), Request{
+		Budget:  3000,
+		Members: family(),
+		Exclude: []recipes.Tag{recipes.Dairy},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pc := range res.Purchases {
+		if pc.Category == "butter" {
+			t.Errorf("butter bought despite dairy exclusion")
+		}
+	}
+}
+
+func TestPlanPinnedAndMaxRepeat(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	const pinned = "pea_soup"
+	res, err := p.Plan(t.Context(), Request{
+		Budget:    3000,
+		Members:   family(),
+		Pinned:    map[string]int{pinned: 5},
+		MaxRepeat: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	limit := len(family())
+	var found bool
+	for _, d := range res.Dishes {
+		if d.ID == pinned {
+			found = true
+			if d.Portions < 5 {
+				t.Errorf("pinned dish has %d portions, want at least 5", d.Portions)
+			}
+			continue
+		}
+		if d.Portions > limit {
+			t.Errorf("dish %s: %d portions, limit %d", d.ID, d.Portions, limit)
+		}
+	}
+	if !found {
+		t.Errorf("pinned dish %s missing", pinned)
+	}
+}
+
+func TestPlanInvalidRequest(t *testing.T) {
+	p := loadPlanner(t)
+	p.solver = SolverFunc(func(highs.Problem) (highs.Solution, error) {
+		t.Error("solver must not be called")
+		return highs.Solution{}, nil
+	})
+	valid := func() Request { return Request{Budget: 1000, Members: family()} }
+	tests := []struct {
+		name   string
+		mutate func(*Request)
+	}{
+		{"zero budget", func(r *Request) { r.Budget = 0 }},
+		{"nan budget", func(r *Request) { r.Budget = math.NaN() }},
+		{"inf budget", func(r *Request) { r.Budget = math.Inf(1) }},
+		{"no members", func(r *Request) { r.Members = nil }},
+		{"infant", func(r *Request) { r.Members[0].Age = 0 }},
+		{"negative repeat", func(r *Request) { r.MaxRepeat = -1 }},
+		{"unknown tag", func(r *Request) { r.Exclude = []recipes.Tag{"gluten"} }},
+		{"unknown home", func(r *Request) { r.AtHome = map[string]float64{"caviar": 100} }},
+		{"negative home", func(r *Request) { r.AtHome = map[string]float64{"rice": -1} }},
+		{"unknown pinned", func(r *Request) { r.Pinned = map[string]int{"sushi": 1} }},
+		{"negative pinned", func(r *Request) { r.Pinned = map[string]int{"pea_soup": -1} }},
+		{"pinned excluded", func(r *Request) {
+			r.Exclude = []recipes.Tag{recipes.Fish}
+			r.Pinned = map[string]int{fishRecipe(t): 1}
+		}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			req := valid()
+			tt.mutate(&req)
+			_, err := p.Plan(t.Context(), req)
+			if !errors.Is(err, ErrInvalidRequest) {
+				t.Errorf("err = %v, want ErrInvalidRequest", err)
+			}
+		})
+	}
+}
+
+func TestPlanCanceled(t *testing.T) {
+	p := loadPlanner(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	req := Request{Budget: 1000, Members: family()}
+	if _, err := p.Plan(ctx, req); !errors.Is(err, context.Canceled) {
+		t.Errorf("plan err = %v, want context.Canceled", err)
+	}
+	if _, err := p.Baseline(ctx, req); !errors.Is(err, context.Canceled) {
+		t.Errorf("baseline err = %v, want context.Canceled", err)
+	}
+}
+
+func TestPlanSolverFailures(t *testing.T) {
+	boom := errors.New("boom")
+	tests := []struct {
+		name   string
+		solver SolverFunc
+		want   error
+	}{
+		{"error", func(highs.Problem) (highs.Solution, error) {
+			return highs.Solution{}, boom
+		}, boom},
+		{"infeasible", func(highs.Problem) (highs.Solution, error) {
+			return highs.Solution{Status: highs.StatusInfeasible}, nil
+		}, ErrNoSolution},
+		{"short solution", func(highs.Problem) (highs.Solution, error) {
+			return highs.Solution{Status: highs.StatusOptimal, ColValue: []float64{1}}, nil
+		}, ErrNoSolution},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			p := loadPlanner(t)
+			p.solver = tt.solver
+			req := Request{Budget: 1000, Members: family()}
+			if _, err := p.Plan(t.Context(), req); !errors.Is(err, tt.want) {
+				t.Errorf("plan err = %v, want %v", err, tt.want)
+			}
+			if _, err := p.Baseline(t.Context(), req); !errors.Is(err, tt.want) {
+				t.Errorf("baseline err = %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
+func TestPlanPassesSolverOptions(t *testing.T) {
+	p := loadPlanner(t)
+	var got highs.Options
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		got = pr.Options
+		return highs.Solve(pr)
+	})
+	if _, err := p.Plan(t.Context(), Request{Budget: 300, Members: family()}); err != nil {
+		t.Fatal(err)
+	}
+	want := highs.Options{TimeLimit: solveTimeLimit, MIPRelGap: mipRelGap, MIPMaxNodes: mipMaxNodes}
+	if got != want {
+		t.Errorf("options = %+v, want %+v", got, want)
+	}
+}
+
+func TestNewPlannerInvalidData(t *testing.T) {
+	foods, err := nutrition.LoadFoods(nutrientsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	norms, err := nutrition.LoadNorms(normsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	book, err := recipes.Parse([]byte(`
+recipes:
+  - id: buckwheat_plain
+    name: Гречка
+    cookware: pot
+    ingredients:
+      buckwheat: 80
+      salt: 1
+`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	item := func(id, cat, unit string) catalog.Item {
+		return catalog.Item{ID: id, Category: cat, Name: id, PackSize: 1000, PackUnit: unit, Price: 50}
+	}
+	tests := []struct {
+		name  string
+		items []catalog.Item
+		book  []recipes.Recipe
+		norms *nutrition.Norms
+	}{
+		{"unknown unit", []catalog.Item{item("b", "buckwheat", "кг"), item("s", "salt", "г")}, book, norms},
+		{"piece without weight", []catalog.Item{
+			item("b", "buckwheat", "шт"), item("s", "salt", "г"),
+		}, book, norms},
+		{"category not sold", []catalog.Item{item("b", "buckwheat", "г")}, book, norms},
+		{"no recipes", []catalog.Item{item("b", "buckwheat", "г")}, nil, norms},
+		{"nil norms", []catalog.Item{item("b", "buckwheat", "г")}, book, nil},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, err := NewPlanner(catalog.Catalog{Items: tt.items}, foods, tt.norms, tt.book, nil)
+			if !errors.Is(err, ErrInvalidData) {
+				t.Errorf("err = %v, want ErrInvalidData", err)
+			}
+		})
+	}
+
+	p, err := NewPlanner(catalog.Catalog{Items: []catalog.Item{
+		item("b", "buckwheat", "г"), item("s", "salt", "г"),
+		{ID: "e", Category: "eggs", Name: "e", PackSize: 10, PackUnit: "шт", Price: 100},
+	}}, foods, norms, book, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eggs := p.products[2]
+	if want := 10 * foods["eggs"].PieceG; eggs.grams != want {
+		t.Errorf("egg pack grams = %v, want %v", eggs.grams, want)
+	}
+}
+
+func assertTotal(t *testing.T, res Result) {
+	t.Helper()
+	var sum float64
+	for _, pc := range res.Purchases {
+		if pc.Packs <= 0 {
+			t.Errorf("purchase %s with %d packs", pc.Name, pc.Packs)
+		}
+		if math.Abs(pc.Cost-pc.Price*float64(pc.Packs)) > moneyTol {
+			t.Errorf("purchase %s: cost %.2f != %d x %.2f", pc.Name, pc.Cost, pc.Packs, pc.Price)
+		}
+		sum += pc.Cost
+	}
+	if math.Abs(sum-res.Total) > moneyTol {
+		t.Errorf("total %.2f, sum of purchases %.2f", res.Total, sum)
+	}
+}
+
+func assertIngredientsBought(t *testing.T, p *Planner, res Result, home map[string]float64) {
+	t.Helper()
+	need := map[string]float64{}
+	for _, d := range res.Dishes {
+		for _, in := range recipeByID(t, d.ID).Ingredients {
+			need[in.Category] += in.Grams * float64(d.Portions)
+		}
+	}
+	have := maps.Clone(home)
+	if have == nil {
+		have = map[string]float64{}
+	}
+	for _, pc := range res.Purchases {
+		have[pc.Category] += pc.Grams
+	}
+	for cat, g := range need {
+		if have[cat] < g-1e-6 {
+			t.Errorf("%s: need %.0f g, have %.0f g", cat, g, have[cat])
+		}
+	}
+}
+
+func recipeByID(t *testing.T, id string) recipes.Recipe {
+	t.Helper()
+	book, err := recipes.Load(recipesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(book, func(r recipes.Recipe) bool { return r.ID == id })
+	if i < 0 {
+		t.Fatalf("recipe %s not found", id)
+	}
+	return book[i]
+}
+
+func fishRecipe(t *testing.T) string {
+	t.Helper()
+	book, err := recipes.Load(recipesPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i := slices.IndexFunc(book, func(r recipes.Recipe) bool { return r.HasTag(recipes.Fish) })
+	if i < 0 {
+		t.Fatal("no fish recipe")
+	}
+	return book[i].ID
+}
