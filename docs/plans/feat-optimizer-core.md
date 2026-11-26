@@ -98,16 +98,17 @@ data/                 catalog.json, nutrients.csv, norms.yaml, recipes.yaml
 
 ### Task 3: нутриенты и нормы
 
-- [ ] `internal/nutrition`: загрузка `data/nutrients.csv` и `data/norms.yaml`
+- [x] `internal/nutrition`: загрузка `data/nutrients.csv` и `data/norms.yaml`
       (оба файла уже готовы, менять значения в них нельзя). В CSV значения
       на 100 г съедобной части; `edible_share` переводит граммы «как куплено»
       в съедобные, `piece_g` даёт вес штуки (яйца)
-- [ ] `Member{Sex, Age, Activity}`: взрослые берут макронутриенты по группе
+- [x] `Member{Sex, Age, Activity}`: взрослые берут макронутриенты по группе
       активности (по умолчанию `default_activity_group`) и возрастной полосе,
       65+ из `elderly`; дети по таблице `children`; кальций 65+ из
       `ca_mg_over_65`; возраст < 1 года возвращает ошибку
-- [ ] `FamilyNorm(members) Vector` как сумма недельных норм (×7)
-- [ ] тесты: семья «женщина 30 + мальчик 9 + девочка 5» даёт сумму норм,
+- [x] `FamilyNorm(members) Vector` как сумма недельных норм (×7)
+      (возвращает ещё и `error`: недопустимый член семьи не даёт нормы)
+- [x] тесты: семья «женщина 30 + мальчик 9 + девочка 5» даёт сумму норм,
       посчитанную вручную из `norms.yaml`; каждая категория `catalog.json`
       есть в `nutrients.csv`
 
