@@ -1,0 +1,483 @@
+recipes:
+  - id: oatmeal_milk_apple
+    name: Овсяная каша на молоке с яблоком
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      oat_flakes: 60
+      milk: 200
+      apple: 100
+      sugar: 10
+      butter: 5
+
+  - id: millet_porridge_milk
+    name: Пшённая каша на молоке
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      millet: 70
+      milk: 200
+      sugar: 10
+      butter: 5
+
+  - id: rice_porridge_milk
+    name: Рисовая каша на молоке
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      rice: 60
+      milk: 200
+      sugar: 10
+      butter: 5
+
+  - id: buckwheat_milk
+    name: Гречка с молоком
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      buckwheat: 70
+      milk: 200
+      butter: 5
+      salt: 1
+
+  - id: omelette_tomato
+    name: Омлет с помидором и батоном
+    cookware: pan
+    tags: [eggs, dairy]
+    ingredients:
+      eggs: 110
+      milk: 50
+      sunflower_oil: 5
+      tomato: 100
+      loaf: 50
+      salt: 1
+
+  - id: fried_potato_egg
+    name: Жареная картошка с луком и яйцом
+    cookware: pan
+    tags: [eggs]
+    ingredients:
+      potato: 300
+      eggs: 55
+      onion: 40
+      sunflower_oil: 15
+      salt: 3
+
+  - id: syrniki
+    name: Сырники со сметаной
+    cookware: pan
+    tags: [dairy, eggs]
+    ingredients:
+      cottage_cheese: 150
+      eggs: 30
+      flour: 30
+      sugar: 15
+      sunflower_oil: 10
+      sour_cream: 30
+
+  - id: kefir_pancakes
+    name: Оладьи на кефире с яблоком
+    cookware: pan
+    tags: [dairy, eggs]
+    ingredients:
+      kefir: 150
+      flour: 80
+      eggs: 30
+      apple: 80
+      sugar: 10
+      sunflower_oil: 15
+
+  - id: cottage_cheese_banana
+    name: Творог с бананом и сметаной
+    cookware: none
+    tags: [dairy]
+    ingredients:
+      cottage_cheese: 180
+      banana: 150
+      sour_cream: 30
+      sugar: 10
+
+  - id: cheese_sandwich_tea
+    name: Бутерброды с маслом и сыром, сладкий чай
+    cookware: none
+    tags: [dairy]
+    ingredients:
+      loaf: 80
+      butter: 10
+      cheese: 30
+      tea: 2
+      sugar: 10
+
+  - id: kefir_rye_apple
+    name: Кефир с ржаным хлебом и яблоком
+    cookware: none
+    tags: [dairy]
+    ingredients:
+      kefir: 250
+      bread_rye: 80
+      apple: 150
+
+  - id: kefir_fruit
+    name: Кефир с апельсином и бананом
+    cookware: none
+    tags: [dairy]
+    ingredients:
+      kefir: 250
+      orange: 200
+      banana: 150
+
+  - id: borscht_chicken
+    name: Борщ на курице со сметаной
+    cookware: pot
+    tags: [meat, dairy]
+    ingredients:
+      chicken_legs: 100
+      beet: 100
+      cabbage: 100
+      potato: 100
+      carrot: 40
+      onion: 30
+      tomato_paste: 15
+      sunflower_oil: 10
+      sour_cream: 20
+      bread_rye: 50
+      salt: 3
+
+  - id: shchi
+    name: Щи из свежей капусты со сметаной
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      cabbage: 150
+      potato: 100
+      carrot: 40
+      onion: 30
+      tomato_paste: 10
+      sunflower_oil: 10
+      sour_cream: 20
+      bread_rye: 60
+      salt: 3
+
+  - id: pea_soup
+    name: Гороховый суп
+    cookware: pot
+    tags: []
+    ingredients:
+      peas: 70
+      potato: 100
+      carrot: 30
+      onion: 30
+      sunflower_oil: 10
+      bread_rye: 50
+      salt: 3
+
+  - id: lentil_soup
+    name: Чечевичный суп с томатом
+    cookware: pot
+    tags: []
+    ingredients:
+      lentils: 70
+      potato: 80
+      carrot: 40
+      onion: 30
+      tomato_paste: 10
+      garlic: 5
+      sunflower_oil: 10
+      loaf: 50
+      salt: 3
+
+  - id: chicken_noodle_soup
+    name: Куриный суп с вермишелью
+    cookware: pot
+    tags: [meat]
+    ingredients:
+      chicken_legs: 120
+      pasta: 40
+      potato: 80
+      carrot: 30
+      onion: 30
+      loaf: 40
+      salt: 3
+
+  - id: fish_soup
+    name: Уха из минтая с пшеном
+    cookware: pot
+    tags: [fish]
+    ingredients:
+      pollock: 150
+      potato: 150
+      millet: 20
+      carrot: 30
+      onion: 30
+      bread_rye: 50
+      salt: 3
+
+  - id: barley_chicken_soup
+    name: Суп с перловкой и курицей
+    cookware: pot
+    tags: [meat]
+    ingredients:
+      chicken_whole: 120
+      pearl_barley: 40
+      potato: 80
+      carrot: 30
+      onion: 30
+      cucumber: 50
+      bread_rye: 50
+      salt: 3
+
+  - id: bean_soup
+    name: Фасолевый суп с томатом
+    cookware: pot
+    tags: []
+    ingredients:
+      beans: 60
+      potato: 80
+      carrot: 30
+      onion: 30
+      tomato_paste: 15
+      sunflower_oil: 10
+      bread_rye: 50
+      salt: 3
+
+  - id: milk_noodle_soup
+    name: Молочный суп с вермишелью
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      milk: 300
+      pasta: 50
+      sugar: 10
+      butter: 5
+
+  - id: buckwheat_liver
+    name: Гречка с куриной печенью в сметане
+    cookware: pan
+    tags: [meat, dairy]
+    ingredients:
+      buckwheat: 80
+      chicken_liver: 120
+      onion: 40
+      carrot: 30
+      sunflower_oil: 10
+      sour_cream: 20
+      salt: 3
+
+  - id: chicken_pilaf
+    name: Плов с курицей
+    cookware: pot
+    tags: [meat]
+    ingredients:
+      rice: 80
+      chicken_legs: 150
+      carrot: 60
+      onion: 40
+      garlic: 5
+      sunflower_oil: 15
+      salt: 3
+
+  - id: pasta_navy
+    name: Макароны по-флотски
+    cookware: pan
+    tags: [meat]
+    ingredients:
+      pasta: 90
+      minced_meat: 100
+      onion: 40
+      tomato_paste: 10
+      sunflower_oil: 5
+      salt: 3
+
+  - id: pasta_cheese
+    name: Макароны с сыром
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      pasta: 100
+      cheese: 30
+      butter: 10
+      salt: 2
+
+  - id: potato_chicken_stew
+    name: Тушёная картошка с курицей
+    cookware: pot
+    tags: [meat]
+    ingredients:
+      chicken_whole: 150
+      potato: 300
+      carrot: 50
+      onion: 40
+      sunflower_oil: 10
+      salt: 3
+
+  - id: potato_herring
+    name: Отварная картошка с селёдкой и луком
+    cookware: pot
+    tags: [fish]
+    ingredients:
+      potato: 300
+      herring: 100
+      onion: 30
+      sunflower_oil: 10
+      bread_rye: 40
+      salt: 2
+
+  - id: pollock_rice
+    name: Минтай, тушённый с морковью и луком, с рисом
+    cookware: pan
+    tags: [fish]
+    ingredients:
+      pollock: 200
+      rice: 70
+      carrot: 60
+      onion: 40
+      tomato_paste: 10
+      sunflower_oil: 10
+      salt: 3
+
+  - id: hake_mash
+    name: Хек с картофельным пюре
+    cookware: pot
+    tags: [fish, dairy]
+    ingredients:
+      hake: 200
+      potato: 250
+      milk: 50
+      butter: 10
+      onion: 30
+      salt: 3
+
+  - id: cutlets_buckwheat
+    name: Котлеты с гречкой
+    cookware: pan
+    tags: [meat, eggs]
+    ingredients:
+      minced_meat: 120
+      loaf: 20
+      eggs: 20
+      onion: 30
+      sunflower_oil: 10
+      buckwheat: 70
+      salt: 3
+
+  - id: cabbage_minced_stew
+    name: Тушёная капуста с фаршем
+    cookware: pan
+    tags: [meat]
+    ingredients:
+      cabbage: 250
+      minced_meat: 80
+      carrot: 40
+      onion: 30
+      tomato_paste: 15
+      sunflower_oil: 10
+      bread_rye: 50
+      salt: 3
+
+  - id: lentils_rice_onion
+    name: Чечевица с рисом и жареным луком
+    cookware: pot
+    tags: []
+    ingredients:
+      lentils: 60
+      rice: 50
+      onion: 60
+      sunflower_oil: 15
+      salt: 3
+
+  - id: bean_stew
+    name: Лобио из красной фасоли
+    cookware: pot
+    tags: []
+    ingredients:
+      beans: 80
+      onion: 40
+      tomato_paste: 20
+      garlic: 5
+      sunflower_oil: 10
+      bread_rye: 60
+      salt: 3
+
+  - id: barley_vegetables
+    name: Перловка с овощами
+    cookware: pot
+    tags: []
+    ingredients:
+      pearl_barley: 80
+      frozen_veg: 100
+      carrot: 50
+      onion: 40
+      sunflower_oil: 10
+      salt: 3
+
+  - id: vegetable_stew_eggs
+    name: Овощное рагу с картошкой и яйцом
+    cookware: pan
+    tags: [eggs]
+    ingredients:
+      frozen_veg: 200
+      potato: 150
+      eggs: 110
+      sunflower_oil: 10
+      salt: 3
+
+  - id: rice_canned_fish_corn
+    name: Рис с рыбной консервой и кукурузой
+    cookware: pot
+    tags: [fish]
+    ingredients:
+      rice: 70
+      canned_fish: 100
+      corn: 80
+      onion: 30
+      sunflower_oil: 5
+      salt: 2
+
+  - id: potato_saury_cucumber
+    name: Картошка с сайрой и свежим огурцом
+    cookware: pot
+    tags: [fish]
+    ingredients:
+      potato: 250
+      saury: 100
+      onion: 30
+      cucumber: 100
+      salt: 2
+
+  - id: vinaigrette
+    name: Винегрет с ржаным хлебом
+    cookware: pot
+    tags: []
+    ingredients:
+      beet: 150
+      potato: 100
+      carrot: 50
+      green_peas: 80
+      onion: 30
+      sunflower_oil: 15
+      bread_rye: 50
+      salt: 2
+
+  - id: cabbage_salad_egg
+    name: Салат из капусты с морковью и яйцом
+    cookware: pot
+    tags: [eggs]
+    ingredients:
+      cabbage: 150
+      carrot: 50
+      eggs: 55
+      sunflower_oil: 15
+      bread_rye: 60
+      salt: 2
+
+  - id: summer_salad_cheese
+    name: Салат из помидоров и огурцов со сметаной, бутерброд с сыром
+    cookware: none
+    tags: [dairy]
+    ingredients:
+      tomato: 150
+      cucumber: 150
+      sour_cream: 40
+      loaf: 60
+      cheese: 30
+      salt: 1
