@@ -1,6 +1,10 @@
 package basket
 
-import "github.com/fee1good/korzina/internal/highs"
+import (
+	"slices"
+
+	"github.com/fee1good/korzina/internal/highs"
+)
 
 type term struct {
 	col  int
@@ -12,6 +16,7 @@ type model struct {
 	lower   []float64
 	upper   []float64
 	integer []bool
+	slack   []bool
 	rowLo   []float64
 	rowUp   []float64
 	start   []int
@@ -28,7 +33,43 @@ func (m *model) addCol(cost, lo, up float64, integer bool) int {
 	m.lower = append(m.lower, lo)
 	m.upper = append(m.upper, up)
 	m.integer = append(m.integer, integer)
+	m.slack = append(m.slack, false)
 	return len(m.cost) - 1
+}
+
+func (m *model) addSlack(cost float64) int {
+	col := m.addCol(cost, 0, 1, false)
+	m.slack[col] = true
+	return col
+}
+
+func (m *model) shortfall(x []float64) float64 {
+	var s float64
+	for j, isSlack := range m.slack {
+		if isSlack {
+			s += m.cost[j] * x[j]
+		}
+	}
+	return s
+}
+
+func (m model) priceOnly(shortfall float64) model {
+	out := m
+	out.cost = slices.Clone(m.cost)
+	out.rowLo = slices.Clone(m.rowLo)
+	out.rowUp = slices.Clone(m.rowUp)
+	out.start = slices.Clone(m.start)
+	out.index = slices.Clone(m.index)
+	out.value = slices.Clone(m.value)
+	var bound []term
+	for j, isSlack := range m.slack {
+		if isSlack {
+			bound = append(bound, term{j, m.cost[j]})
+			out.cost[j] = 0
+		}
+	}
+	out.addRow(-highs.Inf, shortfall, bound)
+	return out
 }
 
 func (m *model) addRow(lo, up float64, terms []term) {

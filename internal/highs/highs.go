@@ -47,6 +47,7 @@ type Problem struct {
 	RowUpper    []float64
 	Rows        Matrix
 	Integrality []bool
+	Start       []float64
 }
 
 type Solution struct {
@@ -99,6 +100,10 @@ func Solve(p Problem) (Solution, error) {
 	)
 	if passStatus == C.kHighsStatusError {
 		return Solution{}, errors.New("highs pass model failed")
+	}
+	if p.Start != nil &&
+		C.Highs_setSolution(h, doubles(p.Start), nil, nil, nil) == C.kHighsStatusError {
+		return Solution{}, errors.New("highs set start solution failed")
 	}
 
 	runStatus := C.Highs_run(h)
@@ -199,6 +204,9 @@ func (p Problem) validate() error {
 	}
 	if p.Integrality != nil && len(p.Integrality) != numCol {
 		errs = append(errs, fmt.Errorf("integrality length %d, want %d", len(p.Integrality), numCol))
+	}
+	if p.Start != nil && len(p.Start) != numCol {
+		errs = append(errs, fmt.Errorf("start length %d, want %d", len(p.Start), numCol))
 	}
 	if len(m.Start) != numRow+1 {
 		errs = append(errs, fmt.Errorf("matrix start length %d, want %d", len(m.Start), numRow+1))

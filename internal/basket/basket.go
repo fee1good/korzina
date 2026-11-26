@@ -36,6 +36,7 @@ const (
 	solveTimeLimit = 10 * time.Second
 	mipRelGap      = 0.005
 	mipMaxNodes    = 5000
+	shortfallTol   = 1e-6
 )
 
 var baselineCategories = []string{
@@ -462,7 +463,7 @@ func addNutrientRow(m *model, n nutrition.Nutrient, norm float64, terms []term) 
 		target = kcalMin * norm
 		m.addRow(-highs.Inf, kcalMax*norm, terms)
 	}
-	s := m.addCol(weight(n), 0, 1, false)
+	s := m.addSlack(weight(n))
 	m.addRow(target, highs.Inf, append(slices.Clone(terms), term{s, norm}))
 }
 
@@ -478,10 +479,30 @@ func weight(n nutrition.Nutrient) float64 {
 }
 
 func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, error) {
+	sol, err := p.run(ctx, m, nil)
+	if err != nil {
+		return highs.Solution{}, err
+	}
+	short := m.shortfall(sol.ColValue)
+	if !(short > shortfallTol) {
+		return sol, nil
+	}
+	cheaper, err := p.run(ctx, m.priceOnly(short+shortfallTol*(1+short)), sol.ColValue)
+	if errors.Is(err, ErrNoSolution) {
+		return sol, nil
+	}
+	if err != nil {
+		return highs.Solution{}, err
+	}
+	return cheaper, nil
+}
+
+func (p *Planner) run(ctx context.Context, m model, start []float64) (highs.Solution, error) {
 	if err := ctx.Err(); err != nil {
 		return highs.Solution{}, err
 	}
 	prob := m.problem()
+	prob.Start = start
 	prob.Options = highs.Options{
 		TimeLimit:   solveTimeLimit,
 		MIPRelGap:   mipRelGap,

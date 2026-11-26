@@ -420,6 +420,118 @@ func TestPlanSolverFailures(t *testing.T) {
 	}
 }
 
+func TestPlanSecondPhaseLowersCost(t *testing.T) {
+	req := Request{
+		Budget:  10000,
+		Members: family(),
+		Exclude: []recipes.Tag{recipes.Dairy},
+	}
+	p := loadPlanner(t)
+	var calls int
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		calls++
+		if calls > 1 {
+			return highs.Solution{Status: highs.StatusTimeLimit}, nil
+		}
+		return highs.Solve(pr)
+	})
+	first, err := p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 {
+		t.Fatalf("solver calls = %d, want 2", calls)
+	}
+
+	p.solver = SolverFunc(highs.Solve)
+	got, err := p.Plan(t.Context(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Shortfalls()) == 0 {
+		t.Fatal("want a shortfall so that the second phase runs")
+	}
+	if !(got.Total < first.Total-moneyTol) {
+		t.Errorf("total = %.2f, want below first phase %.2f", got.Total, first.Total)
+	}
+	if s, f := weightedShortfall(got), weightedShortfall(first); s > f+1e-4 {
+		t.Errorf("weighted shortfall = %v, first phase %v", s, f)
+	}
+}
+
+func TestPlanSecondPhaseKeepsShortfall(t *testing.T) {
+	p := loadPlanner(t)
+	var probs []highs.Problem
+	var first highs.Solution
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		probs = append(probs, pr)
+		sol, err := highs.Solve(pr)
+		if len(probs) == 1 {
+			first = sol
+		}
+		return sol, err
+	})
+	if _, err := p.Plan(t.Context(), Request{Budget: 300, Members: family()}); err != nil {
+		t.Fatal(err)
+	}
+	if len(probs) != 2 {
+		t.Fatalf("solver calls = %d, want 2", len(probs))
+	}
+	one, two := probs[0], probs[1]
+	if one.Start != nil {
+		t.Error("first phase must not get a start")
+	}
+	if !slices.Equal(two.Start, first.ColValue) {
+		t.Error("second phase must start from the first phase solution")
+	}
+	if len(two.RowLower) != len(one.RowLower)+1 {
+		t.Fatalf("second phase rows = %d, want %d", len(two.RowLower), len(one.RowLower)+1)
+	}
+	var short float64
+	for j, c := range one.Cost {
+		if !one.Integrality[j] {
+			short += c * first.ColValue[j]
+			if two.Cost[j] != 0 {
+				t.Errorf("column %d: second phase shortfall cost %v, want 0", j, two.Cost[j])
+			}
+		} else if two.Cost[j] != c {
+			t.Errorf("column %d: second phase price cost %v, want %v", j, two.Cost[j], c)
+		}
+	}
+	if up := two.RowUpper[len(two.RowUpper)-1]; up < short || up > short+1e-3 {
+		t.Errorf("shortfall cap = %v, want just above %v", up, short)
+	}
+}
+
+func TestPlanSkipsSecondPhaseWhenCovered(t *testing.T) {
+	p := loadPlanner(t)
+	var calls int
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		calls++
+		return highs.Solve(pr)
+	})
+	res, err := p.Plan(t.Context(), Request{Budget: 6000, Members: family()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Shortfalls()) != 0 {
+		t.Fatalf("want full coverage, got shortfalls %+v", res.Shortfalls())
+	}
+	if calls != 1 {
+		t.Errorf("solver calls = %d, want 1", calls)
+	}
+}
+
+func weightedShortfall(r Result) float64 {
+	var s float64
+	for _, c := range r.Coverage {
+		if c.Norm > 0 && c.Percent < c.Target {
+			s += weight(c.Nutrient) * (c.Target - c.Percent) / 100
+		}
+	}
+	return s
+}
+
 func TestPlanPassesSolverOptions(t *testing.T) {
 	p := loadPlanner(t)
 	var got highs.Options

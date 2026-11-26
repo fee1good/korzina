@@ -212,6 +212,7 @@ func TestSolveInvalidProblem(t *testing.T) {
 		{name: "rel gap", mutate: func(p *Problem) { p.Options.MIPRelGap = -0.1 }},
 		{name: "nan rel gap", mutate: func(p *Problem) { p.Options.MIPRelGap = math.NaN() }},
 		{name: "max nodes", mutate: func(p *Problem) { p.Options.MIPMaxNodes = -1 }},
+		{name: "mip start", mutate: func(p *Problem) { p.Start = []float64{1} }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -236,6 +237,34 @@ func TestSolveWithOptions(t *testing.T) {
 	}
 	if math.Abs(sol.Objective-20) > tol {
 		t.Errorf("objective = %v, want 20", sol.Objective)
+	}
+}
+
+func TestSolveWithStart(t *testing.T) {
+	for name, start := range map[string]func(n int) []float64{
+		"feasible": func(n int) []float64 { return make([]float64, n) },
+		"infeasible": func(n int) []float64 {
+			s := make([]float64, n)
+			for i := range s {
+				s[i] = 100
+			}
+			return s
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := knapsack(true)
+			p.Start = start(len(p.Cost))
+			sol, err := Solve(p)
+			if err != nil {
+				t.Fatalf("solve: %v", err)
+			}
+			if sol.Status != StatusOptimal {
+				t.Fatalf("status = %s, want optimal", sol.Status)
+			}
+			if math.Abs(sol.Objective-20) > tol {
+				t.Errorf("objective = %v, want 20", sol.Objective)
+			}
+		})
 	}
 }
 
