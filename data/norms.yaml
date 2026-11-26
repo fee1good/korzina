@@ -1,0 +1,53 @@
+source:
+  document: "МР 2.3.1.0253-21 «Нормы физиологических потребностей в энергии и пищевых веществах для различных групп населения Российской Федерации»"
+  approved: "2021-07-22, Роспотребнадзор"
+  tables:
+    adults_men_macro: "Таблица 9"
+    adults_men_vitamins: "Таблица 11"
+    adults_men_minerals: "Таблица 12"
+    adults_women_macro: "Таблица 14"
+    adults_women_vitamins: "Таблица 16"
+    adults_women_minerals: "Таблица 17"
+    children: "Таблица 21"
+  notes:
+    - "Значения в сутки. Пищевые волокна у взрослых 20-25 г, взята нижняя граница."
+    - "Фолаты 11-14 лет 300-350 мкг, взята нижняя граница."
+    - "Дети до 1 года не входят: питание грудного возраста вне задачи сервиса."
+    - "Кальций старше 65 лет 1200 мг (примечание к таблицам 12 и 17)."
+
+nutrients: [kcal, protein_g, fat_g, carbs_g, fiber_g, vit_c_mg, vit_a_ug, b1_mg, b2_mg, folate_ug, ca_mg, fe_mg, mg_mg]
+
+default_activity_group: 1
+
+adults:
+  activity_groups:
+    1: {kfa: 1.4, label: "очень низкая активность"}
+    2: {kfa: 1.6, label: "низкая активность"}
+    3: {kfa: 1.9, label: "средняя активность"}
+    4: {kfa: 2.2, label: "высокая активность"}
+  age_bands: ["18-29", "30-44", "45-64"]
+  elderly_bands: ["65-74", "75+"]
+  macro:
+    m:
+      kcal:      {1: [2400, 2300, 2150], 2: [2750, 2650, 2450], 3: [3250, 3150, 2900], 4: [3800, 3650, 3400], elderly: [2400, 2300]}
+      protein_g: {1: [84, 81, 75], 2: [89, 86, 80], 3: [102, 98, 91], 4: [114, 110, 102], elderly: [84, 81]}
+      fat_g:     {1: [80, 77, 72], 2: [92, 88, 82], 3: [108, 105, 97], 4: [127, 122, 113], elderly: [80, 77]}
+      carbs_g:   {1: [336, 322, 301], 2: [392, 378, 349], 3: [467, 453, 417], 4: [551, 529, 493], elderly: [336, 322]}
+    f:
+      kcal:      {1: [1900, 1800, 1700], 2: [2200, 2100, 1950], 3: [2600, 2500, 2300], 4: [3000, 2850, 2700], elderly: [1900, 1800]}
+      protein_g: {1: [67, 63, 60], 2: [72, 68, 63], 3: [81, 78, 72], 4: [90, 86, 81], elderly: [67, 63]}
+      fat_g:     {1: [63, 60, 57], 2: [73, 70, 65], 3: [87, 83, 77], 4: [100, 95, 90], elderly: [63, 60]}
+      carbs_g:   {1: [266, 252, 238], 2: [314, 299, 278], 3: [374, 359, 331], 4: [435, 413, 392], elderly: [266, 252]}
+  micro:
+    m: {fiber_g: 20, vit_c_mg: 100, vit_a_ug: 900, b1_mg: 1.5, b2_mg: 1.8, folate_ug: 400, ca_mg: 1000, fe_mg: 10, mg_mg: 420}
+    f: {fiber_g: 20, vit_c_mg: 100, vit_a_ug: 800, b1_mg: 1.5, b2_mg: 1.8, folate_ug: 400, ca_mg: 1000, fe_mg: 18, mg_mg: 420}
+  ca_mg_over_65: 1200
+
+children:
+  - {ages: "1-2",   sex: any, kcal: 1300, protein_g: 39, fat_g: 44, carbs_g: 188, fiber_g: 10, vit_c_mg: 45, vit_a_ug: 450,  b1_mg: 0.8, b2_mg: 0.9, folate_ug: 100, ca_mg: 800,  fe_mg: 10, mg_mg: 80}
+  - {ages: "3-6",   sex: any, kcal: 1800, protein_g: 54, fat_g: 60, carbs_g: 261, fiber_g: 12, vit_c_mg: 50, vit_a_ug: 500,  b1_mg: 0.9, b2_mg: 1.0, folate_ug: 200, ca_mg: 900,  fe_mg: 10, mg_mg: 200}
+  - {ages: "7-10",  sex: any, kcal: 2100, protein_g: 63, fat_g: 70, carbs_g: 305, fiber_g: 16, vit_c_mg: 60, vit_a_ug: 700,  b1_mg: 1.1, b2_mg: 1.2, folate_ug: 200, ca_mg: 1100, fe_mg: 12, mg_mg: 250}
+  - {ages: "11-14", sex: m,   kcal: 2500, protein_g: 75, fat_g: 83, carbs_g: 363, fiber_g: 20, vit_c_mg: 70, vit_a_ug: 1000, b1_mg: 1.3, b2_mg: 1.5, folate_ug: 300, ca_mg: 1200, fe_mg: 12, mg_mg: 300}
+  - {ages: "11-14", sex: f,   kcal: 2300, protein_g: 69, fat_g: 77, carbs_g: 334, fiber_g: 20, vit_c_mg: 60, vit_a_ug: 800,  b1_mg: 1.3, b2_mg: 1.5, folate_ug: 300, ca_mg: 1200, fe_mg: 15, mg_mg: 300}
+  - {ages: "15-17", sex: m,   kcal: 2900, protein_g: 87, fat_g: 97, carbs_g: 421, fiber_g: 22, vit_c_mg: 90, vit_a_ug: 1000, b1_mg: 1.5, b2_mg: 1.8, folate_ug: 400, ca_mg: 1200, fe_mg: 15, mg_mg: 400}
+  - {ages: "15-17", sex: f,   kcal: 2500, protein_g: 75, fat_g: 83, carbs_g: 363, fiber_g: 22, vit_c_mg: 70, vit_a_ug: 800,  b1_mg: 1.3, b2_mg: 1.5, folate_ug: 400, ca_mg: 1200, fe_mg: 18, mg_mg: 400}

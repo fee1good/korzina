@@ -1,0 +1,48 @@
+category,fdc_ids,usda_description,edible_share,piece_g,kcal,protein_g,fat_g,carbs_g,fiber_g,vit_c_mg,vit_a_ug,b1_mg,b2_mg,folate_ug,ca_mg,fe_mg,mg_mg,note
+buckwheat,170685,"Buckwheat groats, roasted, dry",1.0,,346.0,11.73,2.71,74.95,10.3,0.0,0.0,0.224,0.271,42.0,17.0,2.47,221.0,
+rice,168931,"Rice, white, short-grain, raw, unenriched",1.0,,358.0,6.5,0.52,79.15,0.0,0.0,0.0,0.07,0.048,6.0,3.0,0.8,23.0,
+millet,169702,"Millet, raw",1.0,,378.0,11.02,4.22,72.85,8.5,0.0,0.0,0.421,0.29,85.0,8.0,3.01,114.0,
+oat_flakes,173904,"Cereals, oats, regular and quick, not fortified, dry",1.0,,379.0,13.15,6.52,67.7,10.1,0.0,0.0,0.46,0.155,32.0,52.0,4.25,138.0,
+pearl_barley,170284,"Barley, pearled, raw",1.0,,352.0,9.91,1.16,77.72,15.6,0.0,1.0,0.191,0.114,23.0,29.0,2.5,79.0,
+peas,172428,"Peas, green, split, mature seeds, raw",1.0,,364.0,23.12,3.89,61.63,22.2,1.8,7.0,0.719,0.244,15.0,46.0,4.73,63.0,
+beans,173744,"Beans, kidney, red, mature seeds, raw",1.0,,337.0,22.53,1.06,61.29,15.2,4.5,0.0,0.608,0.215,394.0,83.0,6.69,138.0,
+lentils,172420,"Lentils, raw",1.0,,352.0,24.63,1.06,63.35,10.7,4.5,2.0,0.873,0.211,479.0,35.0,6.51,47.0,
+pasta,168927,"Pasta, dry, unenriched",1.0,,371.0,13.04,1.51,74.67,3.2,0.0,0.0,0.09,0.06,18.0,21.0,1.3,53.0,unenriched
+flour,169761,"Wheat flour, white, all-purpose, unenriched",1.0,,364.0,10.33,0.98,76.31,2.7,0.0,0.0,0.12,0.04,26.0,15.0,1.17,22.0,unenriched
+eggs,171287,"Egg, whole, raw, fresh",0.88,55,143.0,12.56,9.51,0.72,0.0,0.0,160.0,0.04,0.457,47.0,56.0,1.75,12.0,shell 12%
+chicken_whole,171447,"Chicken, broilers or fryers, meat and skin, raw",0.7,,215.0,18.6,15.06,0.0,0.0,1.6,41.0,0.06,0.12,6.0,11.0,0.9,20.0,bones
+chicken_legs,172378,"Chicken, broilers or fryers, leg, meat and skin, raw",0.75,,214.0,16.37,15.95,0.17,0.0,0.2,28.0,0.073,0.141,4.0,9.0,0.69,19.0,bones
+chicken_liver,171060,"Chicken, liver, all classes, raw",1.0,,119.0,16.92,4.83,0.73,0.0,17.9,3296.0,0.305,1.778,588.0,8.0,8.99,19.0,
+minced_meat,167902 174036,"0.5 x Pork, fresh, ground, raw + 0.5 x Beef, ground, 80% lean meat / 20% fat, raw",1.0,,258.5,17.025,20.595,0.0,0.0,0.35,3.0,0.388,0.193,6.0,16.0,1.41,18.0,pork and beef 80/20 average
+pollock,173725,"Fish, pollock, Alaska, raw",0.72,,76.0,17.17,0.82,0.0,0.0,0.0,0.0,0.0,0.0,0.0,12.0,0.27,34.0,"glaze, bones, skin"
+hake,173713,"Fish, whiting, mixed species, raw",0.73,,90.0,18.31,1.31,0.0,0.0,0.0,30.0,0.056,0.046,13.0,48.0,0.34,21.0,whiting as proxy
+herring,175116,"Fish, herring, Atlantic, raw",0.6,,158.0,17.96,9.04,0.0,0.0,0.7,28.0,0.092,0.233,10.0,57.0,1.1,32.0,"head, guts, bones"
+canned_fish,175121,"Fish, mackerel, jack, canned, drained solids",0.8,,156.0,23.19,6.3,0.0,0.0,0.9,130.0,0.04,0.212,5.0,241.0,2.04,37.0,drained solids
+saury,175139,"Fish, sardine, Atlantic, canned in oil, drained solids with bone",0.8,,208.0,24.62,11.45,0.0,0.0,0.0,32.0,0.08,0.227,10.0,382.0,2.92,39.0,sardine in oil as proxy
+milk,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",1.0,,61.0,3.15,3.25,4.8,0.0,0.0,46.0,0.046,0.169,5.0,113.0,0.03,10.0,"whole milk, no added vitamin A"
+kefir,171265,"Milk, whole, 3.25% milkfat, with added vitamin D",1.0,,61.0,3.15,3.25,4.8,0.0,0.0,46.0,0.046,0.169,5.0,113.0,0.03,10.0,whole milk as proxy: SR kefir is vitamin A fortified
+cottage_cheese,172179,"Cheese, cottage, creamed, large or small curd",1.0,,98.0,11.12,4.3,3.38,0.0,0.0,37.0,0.027,0.163,12.0,83.0,0.07,8.0,"creamed cottage cheese, protein lower than Russian tvorog"
+sour_cream,171256,"Cream, sour, reduced fat, cultured",1.0,,135.0,2.94,12.0,4.26,0.0,0.9,102.0,0.035,0.149,11.0,104.0,0.07,10.0,reduced fat
+cheese,171241,"Cheese, gouda",1.0,,356.0,24.94,27.44,2.22,0.0,0.0,165.0,0.03,0.334,21.0,700.0,0.24,29.0,gouda
+butter,173430,"Butter, without salt",1.0,,717.0,0.85,81.11,0.06,0.0,0.0,684.0,0.005,0.034,3.0,24.0,0.02,2.0,
+sunflower_oil,171025,"Oil, sunflower, linoleic, (approx. 65%)",1.0,,884.0,0.0,100.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,
+potato,170026,"Potatoes, flesh and skin, raw",0.7,,77.0,2.05,0.09,17.49,2.1,19.7,0.0,0.081,0.032,15.0,12.0,0.81,23.0,"peel, Nov-Dec"
+cabbage,169975,"Cabbage, raw",0.8,,25.0,1.28,0.1,5.8,2.5,36.6,5.0,0.061,0.04,43.0,40.0,0.47,12.0,
+carrot,170393,"Carrots, raw",0.8,,41.0,0.93,0.24,9.58,2.8,5.9,835.0,0.066,0.058,19.0,33.0,0.3,12.0,
+beet,169145,"Beets, raw",0.8,,43.0,1.61,0.17,9.56,2.8,4.9,2.0,0.031,0.04,109.0,16.0,0.8,23.0,
+onion,170000,"Onions, raw",0.84,,40.0,1.1,0.1,9.34,1.7,7.4,0.0,0.046,0.027,19.0,23.0,0.21,10.0,
+garlic,169230,"Garlic, raw",0.78,,149.0,6.36,0.5,33.06,2.1,31.2,0.0,0.2,0.11,3.0,181.0,1.7,25.0,
+cucumber,168409,"Cucumber, with peel, raw",0.95,,15.0,0.65,0.11,3.63,0.5,2.8,5.0,0.027,0.033,7.0,16.0,0.28,13.0,
+tomato,170457,"Tomatoes, red, ripe, raw, year round average",0.95,,18.0,0.88,0.2,3.89,1.2,13.7,42.0,0.037,0.019,15.0,10.0,0.27,11.0,
+apple,171688,"Apples, raw, with skin (Includes foods for USDA's Food Distribution Program)",0.88,,52.0,0.26,0.17,13.81,2.4,4.6,3.0,0.017,0.026,3.0,6.0,0.12,5.0,core
+banana,173944,"Bananas, raw",0.6,,89.0,1.09,0.33,22.84,2.6,8.7,3.0,0.031,0.073,20.0,5.0,0.26,27.0,peel
+orange,169097,"Oranges, raw, all commercial varieties",0.7,,47.0,0.94,0.12,11.75,2.4,53.2,11.0,0.087,0.04,30.0,40.0,0.1,10.0,peel
+frozen_veg,170471,"Vegetables, mixed, frozen, unprepared",1.0,,72.0,3.33,0.52,13.47,4.0,10.4,254.0,0.122,0.085,29.0,25.0,0.95,24.0,
+green_peas,170015,"Peas, green, canned, drained solids, rinsed in tap water",0.6,,71.0,4.33,0.95,11.82,0.0,9.3,0.0,0.067,0.04,30.0,24.0,1.09,18.0,drained solids
+corn,169214,"Corn, sweet, yellow, canned, whole kernel, drained solids",0.65,,67.0,2.29,1.22,14.34,2.0,1.8,2.0,0.039,0.089,39.0,3.0,0.27,13.0,drained solids
+tomato_paste,170459,"Tomato products, canned, paste, without salt added (Includes foods for USDA's Food Distribution Program)",1.0,,82.0,4.32,0.47,18.91,4.1,21.9,76.0,0.06,0.153,12.0,36.0,2.98,42.0,
+bread_rye,168886,"0.62 x Rye flour, medium",1.0,,216.38,6.746,0.942,46.767,7.316,0.0,0.0,0.178,0.071,21.08,14.88,1.575,39.06,computed: 62 g medium rye flour per 100 g bread
+loaf,169761,"0.7 x Wheat flour, white, all-purpose, unenriched",1.0,,254.8,7.231,0.686,53.417,1.89,0.0,0.0,0.084,0.028,18.2,10.5,0.819,15.4,computed: 70 g unenriched wheat flour per 100 g bread
+sugar,169655,"Sugars, granulated",1.0,,387.0,0.0,0.0,99.98,0.0,0.0,0.0,0.0,0.019,0.0,1.0,0.05,0.0,
+salt,173468,"Salt, table",1.0,,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,24.0,0.33,1.0,
+tea,,,1.0,,0,0,0,0,0,0,0,0,0,0,0,0,0,negligible nutrients per serving
