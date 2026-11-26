@@ -148,8 +148,13 @@ data/                 catalog.json, nutrients.csv, norms.yaml, recipes.yaml
 
 ### Task 6: CLI
 
-- [ ] `korzina plan --budget 3000 --member f:68 --member m:9 --member f:5
+- [x] `korzina plan --budget 3000 --member f:68 --member m:9 --member f:5
       [--exclude fish] [--home buckwheat:500]` печатает меню, список покупок
       и покрытие норм; `--json` для машинного вывода
-- [ ] `korzina baseline` с теми же флагами
-- [ ] golden-тест вывода CLI на фиксированном каталоге из `testdata/`
+      (`--member` принимает `sex:age[:activity]`; для `plan` есть ещё
+      `--pin dish_id:portions` и `--max-repeat`; пути к данным задают
+      `--catalog`, `--nutrients`, `--norms`, `--recipes`)
+- [x] `korzina baseline` с теми же флагами
+- [x] golden-тест вывода CLI на фиксированном каталоге из `testdata/`
+      (`cmd/korzina/testdata`: 13 блюд и 40 товаров; обновление через
+      `go test ./cmd/korzina -update`)

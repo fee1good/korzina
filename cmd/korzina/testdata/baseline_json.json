@@ -1,0 +1,159 @@
+{
+  "mode": "baseline",
+  "budget_rub": 3000,
+  "total_rub": 661.5,
+  "dishes": [],
+  "purchases": [
+    {
+      "item_id": "515e631a-a079-5ae8-abb8-b787c3d204ab",
+      "name": "Крупа Гречневая, 1 кг",
+      "category": "buckwheat",
+      "packs": 3,
+      "grams": 3000,
+      "price_rub": 59.99,
+      "cost_rub": 179.97
+    },
+    {
+      "item_id": "e6a6294f-eaa7-5e31-8514-02bc6f73ccb5",
+      "name": "Батон Красная цена Нарезной 350г, 350 г",
+      "category": "loaf",
+      "packs": 1,
+      "grams": 350,
+      "price_rub": 25.99,
+      "cost_rub": 25.99
+    },
+    {
+      "item_id": "061d5957-5e83-51f4-a99c-f78056d66c31",
+      "name": "Рис круглозернистый шлифованный 900г, 900 г",
+      "category": "rice",
+      "packs": 3,
+      "grams": 2700,
+      "price_rub": 51.19,
+      "cost_rub": 153.57
+    },
+    {
+      "item_id": "838a7280-5a80-53e6-b5f4-dbfa92282c0b",
+      "name": "Сахар белый свекловичный кристаллический 3кг, Цена за 1 кг",
+      "category": "sugar",
+      "packs": 2,
+      "grams": 2000,
+      "price_rub": 84.99,
+      "cost_rub": 169.98
+    },
+    {
+      "item_id": "73263e8d-8979-5229-834a-319a396fc790",
+      "name": "Масло подсолнечное нерафинированное, 900мл, 900 мл",
+      "category": "sunflower_oil",
+      "packs": 1,
+      "grams": 900,
+      "price_rub": 131.99,
+      "cost_rub": 131.99
+    }
+  ],
+  "coverage": [
+    {
+      "nutrient": "kcal",
+      "amount": 36633.8,
+      "norm": 39900,
+      "percent": 91.8,
+      "target_percent": 90,
+      "short": false
+    },
+    {
+      "nutrient": "protein_g",
+      "amount": 552.71,
+      "norm": 1260,
+      "percent": 43.9,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "fat_g",
+      "amount": 997.74,
+      "norm": 1330,
+      "percent": 75,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "carbs_g",
+      "amount": 6572.11,
+      "norm": 5726,
+      "percent": 114.8,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "fiber_g",
+      "amount": 315.62,
+      "norm": 336,
+      "percent": 93.9,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "vit_c_mg",
+      "amount": 0,
+      "norm": 1470,
+      "percent": 0,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "vit_a_ug",
+      "amount": 0,
+      "norm": 14000,
+      "percent": 0,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "b1_mg",
+      "amount": 8.9,
+      "norm": 24.5,
+      "percent": 36.3,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "b2_mg",
+      "amount": 9.9,
+      "norm": 28,
+      "percent": 35.4,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "folate_ug",
+      "amount": 1485.7,
+      "norm": 5600,
+      "percent": 26.5,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "ca_mg",
+      "amount": 647.75,
+      "norm": 21000,
+      "percent": 3.1,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "fe_mg",
+      "amount": 99.57,
+      "norm": 280,
+      "percent": 35.6,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "mg_mg",
+      "amount": 7304.9,
+      "norm": 6090,
+      "percent": 119.9,
+      "target_percent": 100,
+      "short": false
+    }
+  ]
+}

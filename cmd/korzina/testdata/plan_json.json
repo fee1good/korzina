@@ -1,0 +1,316 @@
+{
+  "mode": "plan",
+  "budget_rub": 3000,
+  "total_rub": 2987.31,
+  "dishes": [
+    {
+      "id": "buckwheat_liver",
+      "name": "Гречка с куриной печенью в сметане",
+      "portions": 12
+    },
+    {
+      "id": "chicken_pilaf",
+      "name": "Плов с курицей",
+      "portions": 12
+    },
+    {
+      "id": "fried_potato_egg",
+      "name": "Жареная картошка с луком и яйцом",
+      "portions": 12
+    },
+    {
+      "id": "lentil_soup",
+      "name": "Чечевичный суп с томатом",
+      "portions": 12
+    },
+    {
+      "id": "pea_soup",
+      "name": "Гороховый суп",
+      "portions": 12
+    },
+    {
+      "id": "bean_stew",
+      "name": "Лобио из красной фасоли",
+      "portions": 8
+    }
+  ],
+  "purchases": [
+    {
+      "item_id": "31cf6b7e-8058-5fec-a49e-a78165692654",
+      "name": "Фасоль Красная цена белая натуральная 360г, 360 г",
+      "category": "beans",
+      "packs": 2,
+      "grams": 720,
+      "price_rub": 81.31,
+      "cost_rub": 162.62
+    },
+    {
+      "item_id": "9af0e37a-9898-5482-9797-8fcc1638a925",
+      "name": "Хлеб Кировхлеб Ржаной 600г, 600 г",
+      "category": "bread_rye",
+      "packs": 2,
+      "grams": 1200,
+      "price_rub": 49.99,
+      "cost_rub": 99.98
+    },
+    {
+      "item_id": "515e631a-a079-5ae8-abb8-b787c3d204ab",
+      "name": "Крупа Гречневая, 1 кг",
+      "category": "buckwheat",
+      "packs": 1,
+      "grams": 1000,
+      "price_rub": 59.99,
+      "cost_rub": 59.99
+    },
+    {
+      "item_id": "07d414a8-e946-5e05-80de-3c84699776cc",
+      "name": "Морковь, Цена за 1 кг",
+      "category": "carrot",
+      "packs": 2,
+      "grams": 2000,
+      "price_rub": 74.14,
+      "cost_rub": 148.28
+    },
+    {
+      "item_id": "1d7a37d7-34a2-5bf1-83af-115c997fd258",
+      "name": "Окорочок Рестория Особый цыпленка-бройлера, 1 кг",
+      "category": "chicken_legs",
+      "packs": 2,
+      "grams": 2000,
+      "price_rub": 239.99,
+      "cost_rub": 479.98
+    },
+    {
+      "item_id": "54060c70-d713-5666-bbd1-61a0126f2218",
+      "name": "Печень цыплят Красная цена замороженная 500г, 500 г",
+      "category": "chicken_liver",
+      "packs": 1,
+      "grams": 500,
+      "price_rub": 159.99,
+      "cost_rub": 159.99
+    },
+    {
+      "item_id": "555422aa-b974-538d-aad9-755dd7a2349d",
+      "name": "Печень ЦБ Ряба Крымская замороженная, Цена за 1 кг",
+      "category": "chicken_liver",
+      "packs": 1,
+      "grams": 1000,
+      "price_rub": 222.99,
+      "cost_rub": 222.99
+    },
+    {
+      "item_id": "c0cf2a99-5969-5c5e-80ec-81b66df84006",
+      "name": "Яйцо куриное Экоптица Липецкое С2 10шт., 10 шт",
+      "category": "eggs",
+      "packs": 2,
+      "grams": 1100,
+      "price_rub": 94.49,
+      "cost_rub": 188.98
+    },
+    {
+      "item_id": "caebfaf5-8af4-5021-befa-d47e7ed4a876",
+      "name": "Чеснок свежий 100г, 100 г",
+      "category": "garlic",
+      "packs": 2,
+      "grams": 200,
+      "price_rub": 46.81,
+      "cost_rub": 93.62
+    },
+    {
+      "item_id": "2d46d983-15ed-536d-a6e6-0a005becfadf",
+      "name": "Чечевица Global Village зеленая 450г, 450 г",
+      "category": "lentils",
+      "packs": 2,
+      "grams": 900,
+      "price_rub": 101.63,
+      "cost_rub": 203.26
+    },
+    {
+      "item_id": "e6a6294f-eaa7-5e31-8514-02bc6f73ccb5",
+      "name": "Батон Красная цена Нарезной 350г, 350 г",
+      "category": "loaf",
+      "packs": 2,
+      "grams": 700,
+      "price_rub": 25.99,
+      "cost_rub": 51.98
+    },
+    {
+      "item_id": "025819cc-4b91-5257-b97c-780f386a0f59",
+      "name": "Лук репчатый 400г, 400 г",
+      "category": "onion",
+      "packs": 7,
+      "grams": 2800,
+      "price_rub": 27.48,
+      "cost_rub": 192.36
+    },
+    {
+      "item_id": "bf333450-e92f-574e-85f3-0db21b4ad52d",
+      "name": "Горох Скайфуд колотый шлифованный 900г, 900 г",
+      "category": "peas",
+      "packs": 1,
+      "grams": 900,
+      "price_rub": 64.99,
+      "cost_rub": 64.99
+    },
+    {
+      "item_id": "87530459-08a8-504e-ab07-cf159f255f7f",
+      "name": "Картофель Суражевский Продукт для жарки, 1 кг",
+      "category": "potato",
+      "packs": 6,
+      "grams": 6000,
+      "price_rub": 72.64,
+      "cost_rub": 435.84
+    },
+    {
+      "item_id": "061d5957-5e83-51f4-a99c-f78056d66c31",
+      "name": "Рис круглозернистый шлифованный 900г, 900 г",
+      "category": "rice",
+      "packs": 2,
+      "grams": 1800,
+      "price_rub": 51.19,
+      "cost_rub": 102.38
+    },
+    {
+      "item_id": "68ab9859-e5f3-5315-b692-da8a253d7221",
+      "name": "Соль Илецксол Илецкая 1кг, 1 кг",
+      "category": "salt",
+      "packs": 1,
+      "grams": 1000,
+      "price_rub": 44.1,
+      "cost_rub": 44.1
+    },
+    {
+      "item_id": "3b2afe02-4c28-55cf-b07d-359d9a7f8db1",
+      "name": "Сметана Родная Любава 15% БЗМЖ 250г, 250 г",
+      "category": "sour_cream",
+      "packs": 1,
+      "grams": 250,
+      "price_rub": 64.99,
+      "cost_rub": 64.99
+    },
+    {
+      "item_id": "73263e8d-8979-5229-834a-319a396fc790",
+      "name": "Масло подсолнечное нерафинированное, 900мл, 900 мл",
+      "category": "sunflower_oil",
+      "packs": 1,
+      "grams": 900,
+      "price_rub": 131.99,
+      "cost_rub": 131.99
+    },
+    {
+      "item_id": "9c26c9cb-817d-5b5a-aee2-83a16fec8040",
+      "name": "Паста томатная Донконсервпром Иранская 28% 280г, 280 г",
+      "category": "tomato_paste",
+      "packs": 1,
+      "grams": 280,
+      "price_rub": 78.99,
+      "cost_rub": 78.99
+    }
+  ],
+  "coverage": [
+    {
+      "nutrient": "kcal",
+      "amount": 36607.68,
+      "norm": 39900,
+      "percent": 91.7,
+      "target_percent": 90,
+      "short": false
+    },
+    {
+      "nutrient": "protein_g",
+      "amount": 1521.08,
+      "norm": 1260,
+      "percent": 120.7,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "fat_g",
+      "amount": 1273.91,
+      "norm": 1330,
+      "percent": 95.8,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "carbs_g",
+      "amount": 4915.37,
+      "norm": 5726,
+      "percent": 85.8,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "fiber_g",
+      "amount": 740.07,
+      "norm": 336,
+      "percent": 220.3,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "vit_c_mg",
+      "amount": 1483.68,
+      "norm": 1470,
+      "percent": 100.9,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "vit_a_ug",
+      "amount": 62128.48,
+      "norm": 14000,
+      "percent": 443.8,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "b1_mg",
+      "amount": 33.86,
+      "norm": 24.5,
+      "percent": 138.2,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "b2_mg",
+      "amount": 43.02,
+      "norm": 28,
+      "percent": 153.7,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "folate_ug",
+      "amount": 17619.23,
+      "norm": 5600,
+      "percent": 314.6,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "ca_mg",
+      "amount": 4284.36,
+      "norm": 21000,
+      "percent": 20.4,
+      "target_percent": 100,
+      "short": true
+    },
+    {
+      "nutrient": "fe_mg",
+      "amount": 392.43,
+      "norm": 280,
+      "percent": 140.2,
+      "target_percent": 100,
+      "short": false
+    },
+    {
+      "nutrient": "mg_mg",
+      "amount": 6758.48,
+      "norm": 6090,
+      "percent": 111,
+      "target_percent": 100,
+      "short": false
+    }
+  ]
+}
