@@ -35,6 +35,6 @@
 
 ```
 python3 data/raw/fetch_edadeal_5ka.py data/raw/5ka_basket_raw.json data/raw/5ka_basket_candidates.csv
-python3 data/build_catalog.py
+go run ./cmd/catalog
 python3 data/raw/build_nutrients.py <путь к SR Legacy CSV> data/nutrients.csv
 ```

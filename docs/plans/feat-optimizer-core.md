@@ -85,15 +85,15 @@ data/                 catalog.json, nutrients.csv, norms.yaml, recipes.yaml
 
 ### Task 2: каталог
 
-- [ ] `internal/catalog`: типы `Item`, `Catalog`, интерфейс
+- [x] `internal/catalog`: типы `Item`, `Catalog`, интерфейс
       `Source interface { Load(ctx) (Catalog, error) }` и реализация
       `FileSource` для `data/catalog.json`
-- [ ] валидация при загрузке: цена > 0, размер упаковки > 0, категория
+- [x] валидация при загрузке: цена > 0, размер упаковки > 0, категория
       непустая; ошибки собираются через `errors.Join`
-- [ ] `cmd/catalog`: порт `data/build_catalog.py` на Go с тем же правилом
+- [x] `cmd/catalog`: порт `data/build_catalog.py` на Go с тем же правилом
       цены и фильтрами; Python-скрипт удалить, `data/raw/fetch_edadeal_5ka.py`
       оставить как инструмент выгрузки
-- [ ] тест: Go-версия на `data/raw` даёт тот же набор id и цен, что текущий
+- [x] тест: Go-версия на `data/raw` даёт тот же набор id и цен, что текущий
       `data/catalog.json`
 
 ### Task 3: нутриенты и нормы
