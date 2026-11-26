@@ -372,6 +372,70 @@ func TestPlanAcceptsStoppedEarlySolution(t *testing.T) {
 		if len(res.Dishes) != 0 || len(res.Purchases) != 0 || res.Total != 0 {
 			t.Errorf("%s: zero solution gave %+v", name, res)
 		}
+		if res.Optimal {
+			t.Errorf("%s: stopped-early solution reported as optimal", name)
+		}
+	}
+}
+
+func TestPlanReportsOptimal(t *testing.T) {
+	p := loadPlanner(t)
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		return highs.Solution{
+			Status:   highs.StatusOptimal,
+			ColValue: make([]float64, len(pr.Cost)),
+		}, nil
+	})
+	req := Request{Budget: 1000, Members: family()}
+	for name, solve := range map[string]func(context.Context, Request) (Result, error){
+		"plan": p.Plan, "baseline": p.Baseline,
+	} {
+		res, err := solve(t.Context(), req)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if !res.Optimal {
+			t.Errorf("%s: optimal solution reported as not optimal", name)
+		}
+	}
+}
+
+func TestPlanHugeMaxRepeat(t *testing.T) {
+	p := loadPlanner(t)
+	var upper []float64
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		upper = slices.Clone(pr.ColUpper)
+		return highs.Solution{Status: highs.StatusInfeasible}, nil
+	})
+	req := Request{Budget: 1000, Members: family(), MaxRepeat: math.MaxInt/2 + 1}
+	if _, err := p.Plan(t.Context(), req); !errors.Is(err, ErrNoSolution) {
+		t.Fatalf("err = %v, want ErrNoSolution", err)
+	}
+	if len(upper) < len(p.dishes) {
+		t.Fatalf("solver got %d columns, want at least %d", len(upper), len(p.dishes))
+	}
+	for i, up := range upper[:len(p.dishes)] {
+		if !(up > 0) {
+			t.Errorf("dish column %d: upper bound %v, want positive", i, up)
+		}
+	}
+}
+
+func TestPlanPinnedSolverGaveUp(t *testing.T) {
+	p := loadPlanner(t)
+	p.solver = SolverFunc(func(highs.Problem) (highs.Solution, error) {
+		return highs.Solution{Status: highs.StatusTimeLimit}, nil
+	})
+	_, err := p.Plan(t.Context(), Request{
+		Budget:  3000,
+		Members: family(),
+		Pinned:  map[string]int{"pea_soup": 1},
+	})
+	if !errors.Is(err, ErrNoSolution) {
+		t.Fatalf("err = %v, want ErrNoSolution", err)
+	}
+	if errors.Is(err, ErrInvalidRequest) {
+		t.Errorf("err = %v, solver giving up must not be an invalid request", err)
 	}
 }
 

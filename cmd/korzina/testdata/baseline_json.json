@@ -2,6 +2,7 @@
   "mode": "baseline",
   "budget_rub": 3000,
   "total_rub": 661.5,
+  "optimal": true,
   "dishes": [],
   "purchases": [
     {

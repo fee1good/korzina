@@ -286,3 +286,17 @@ func TestWriteTextEmptyPlan(t *testing.T) {
 		}
 	}
 }
+
+func TestWriteTextNotOptimal(t *testing.T) {
+	const warn = "Решение не доказано оптимальным"
+	for _, optimal := range []bool{true, false} {
+		var b strings.Builder
+		res := basket.Result{Budget: 10, Optimal: optimal}
+		if err := writeText(&b, modePlan, res); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(b.String(), warn); got == optimal {
+			t.Errorf("optimal %v: warning shown %v:\n%s", optimal, got, b.String())
+		}
+	}
+}

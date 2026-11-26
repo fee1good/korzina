@@ -93,6 +93,7 @@ func (c Coverage) Short() bool {
 
 type Result struct {
 	Budget    float64
+	Optimal   bool
 	Total     float64
 	Dishes    []Dish
 	Purchases []Purchase
@@ -219,7 +220,7 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 	}
 
 	repeat := cmp.Or(req.MaxRepeat, DefaultMaxRepeat)
-	limit := float64(repeat * len(req.Members))
+	limit := float64(repeat) * float64(len(req.Members))
 
 	m := newModel()
 	xs := make([]int, len(dishes))
@@ -263,8 +264,9 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 		addNutrientRow(&m, n, norm[n], terms)
 	}
 
-	sol, err := p.solve(ctx, m)
-	if errors.Is(err, ErrNoSolution) && len(req.Pinned) > 0 {
+	sol, optimal, err := p.solve(ctx, m)
+	if se, ok := errors.AsType[*solveError](err); ok && se.infeasible() &&
+		len(req.Pinned) > 0 {
 		return Result{}, fmt.Errorf(
 			"%w: pinned dishes do not fit the budget: %w", ErrInvalidRequest, err)
 	}
@@ -272,7 +274,7 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 
-	res := Result{Budget: req.Budget}
+	res := Result{Budget: req.Budget, Optimal: optimal}
 	var eaten nutrition.Vector
 	for i, d := range dishes {
 		k := roundCount(sol.ColValue[xs[i]])
@@ -349,12 +351,12 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 	}
 	addNutrientRow(&m, nutrition.Kcal, norm[nutrition.Kcal], kcal)
 
-	sol, err := p.solve(ctx, m)
+	sol, optimal, err := p.solve(ctx, m)
 	if err != nil {
 		return Result{}, err
 	}
 
-	res := Result{Budget: req.Budget}
+	res := Result{Budget: req.Budget, Optimal: optimal}
 	res.Purchases, res.Total = purchases(prods, ys, sol)
 	var bought nutrition.Vector
 	for _, pc := range res.Purchases {
@@ -478,23 +480,41 @@ func weight(n nutrition.Nutrient) float64 {
 	}
 }
 
-func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, error) {
+type solveError struct {
+	status highs.ModelStatus
+}
+
+func (e *solveError) Error() string {
+	return fmt.Sprintf("%v: solver status %s", ErrNoSolution, e.status)
+}
+
+func (e *solveError) Unwrap() error {
+	return ErrNoSolution
+}
+
+func (e *solveError) infeasible() bool {
+	return e.status == highs.StatusInfeasible ||
+		e.status == highs.StatusUnboundedOrInfeasible
+}
+
+func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, bool, error) {
 	sol, err := p.run(ctx, m, nil)
 	if err != nil {
-		return highs.Solution{}, err
+		return highs.Solution{}, false, err
 	}
+	optimal := sol.Status == highs.StatusOptimal
 	short := m.shortfall(sol.ColValue)
 	if !(short > shortfallTol) {
-		return sol, nil
+		return sol, optimal, nil
 	}
 	cheaper, err := p.run(ctx, m.priceOnly(short+shortfallTol*(1+short)), sol.ColValue)
 	if errors.Is(err, ErrNoSolution) {
-		return sol, nil
+		return sol, false, nil
 	}
 	if err != nil {
-		return highs.Solution{}, err
+		return highs.Solution{}, false, err
 	}
-	return cheaper, nil
+	return cheaper, optimal && cheaper.Status == highs.StatusOptimal, nil
 }
 
 func (p *Planner) run(ctx context.Context, m model, start []float64) (highs.Solution, error) {
@@ -516,7 +536,7 @@ func (p *Planner) run(ctx context.Context, m model, start []float64) (highs.Solu
 		return highs.Solution{}, err
 	}
 	if sol.ColValue == nil {
-		return highs.Solution{}, fmt.Errorf("%w: solver status %s", ErrNoSolution, sol.Status)
+		return highs.Solution{}, &solveError{status: sol.Status}
 	}
 	if len(sol.ColValue) != len(m.cost) {
 		return highs.Solution{}, fmt.Errorf(

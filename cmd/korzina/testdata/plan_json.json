@@ -2,6 +2,7 @@
   "mode": "plan",
   "budget_rub": 3000,
   "total_rub": 2987.31,
+  "optimal": true,
   "dishes": [
     {
       "id": "buckwheat_liver",

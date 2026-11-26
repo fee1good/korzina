@@ -97,6 +97,9 @@ func writeText(w io.Writer, m mode, res basket.Result) error {
 		}
 		fmt.Fprintf(&b, "\nНедобор: %s\n", strings.Join(names, ", "))
 	}
+	if !res.Optimal {
+		b.WriteString("\nРешение не доказано оптимальным: возможно, есть вариант лучше\n")
+	}
 
 	_, err := io.WriteString(w, trimLines(b.String()))
 	return err
@@ -182,6 +185,7 @@ type jsonResult struct {
 	Mode      mode           `json:"mode"`
 	Budget    float64        `json:"budget_rub"`
 	Total     float64        `json:"total_rub"`
+	Optimal   bool           `json:"optimal"`
 	Dishes    []jsonDish     `json:"dishes"`
 	Purchases []jsonPurchase `json:"purchases"`
 	Coverage  []jsonCoverage `json:"coverage"`
@@ -192,6 +196,7 @@ func writeJSON(w io.Writer, m mode, res basket.Result) error {
 		Mode:      m,
 		Budget:    round(res.Budget, 2),
 		Total:     round(res.Total, 2),
+		Optimal:   res.Optimal,
 		Dishes:    make([]jsonDish, 0, len(res.Dishes)),
 		Purchases: make([]jsonPurchase, 0, len(res.Purchases)),
 		Coverage:  make([]jsonCoverage, 0, len(res.Coverage)),
