@@ -34,13 +34,6 @@ var nutrientLabels = [nutrition.NumNutrients]nutrientLabel{
 	nutrition.Mg:      {"Магний", "мг"},
 }
 
-func label(n nutrition.Nutrient) nutrientLabel {
-	if n < 0 || n >= nutrition.NumNutrients {
-		return nutrientLabel{name: n.Key()}
-	}
-	return nutrientLabels[n]
-}
-
 func writeText(w io.Writer, m mode, res basket.Result) error {
 	var b strings.Builder
 
@@ -83,7 +76,7 @@ func writeText(w io.Writer, m mode, res basket.Result) error {
 	t := newTable(&b)
 	t.row("  нутриент\tполучено\tнорма\t%%\t\n")
 	for _, c := range res.Coverage {
-		l := label(c.Nutrient)
+		l := nutrientLabels[c.Nutrient]
 		mark := ""
 		if c.Short() {
 			mark = "недобор"
@@ -100,7 +93,7 @@ func writeText(w io.Writer, m mode, res basket.Result) error {
 		names := make([]string, len(short))
 		for i, c := range short {
 			names[i] = fmt.Sprintf("%s %s из %.0f%%",
-				label(c.Nutrient).name, percent(c), c.Target)
+				nutrientLabels[c.Nutrient].name, percent(c), c.Target)
 		}
 		fmt.Fprintf(&b, "\nНедобор: %s\n", strings.Join(names, ", "))
 	}

@@ -19,6 +19,10 @@ type model struct {
 	value   []float64
 }
 
+func newModel() model {
+	return model{start: []int{0}}
+}
+
 func (m *model) addCol(cost, lo, up float64, integer bool) int {
 	m.cost = append(m.cost, cost)
 	m.lower = append(m.lower, lo)
@@ -28,9 +32,6 @@ func (m *model) addCol(cost, lo, up float64, integer bool) int {
 }
 
 func (m *model) addRow(lo, up float64, terms []term) {
-	if len(m.start) == 0 {
-		m.start = append(m.start, 0)
-	}
 	for _, t := range terms {
 		if t.coef == 0 {
 			continue
@@ -44,10 +45,6 @@ func (m *model) addRow(lo, up float64, terms []term) {
 }
 
 func (m *model) problem() highs.Problem {
-	start := m.start
-	if len(start) == 0 {
-		start = []int{0}
-	}
 	return highs.Problem{
 		Sense:       highs.Minimize,
 		Cost:        m.cost,
@@ -55,7 +52,7 @@ func (m *model) problem() highs.Problem {
 		ColUpper:    m.upper,
 		RowLower:    m.rowLo,
 		RowUpper:    m.rowUp,
-		Rows:        highs.Matrix{Start: start, Index: m.index, Value: m.value},
+		Rows:        highs.Matrix{Start: m.start, Index: m.index, Value: m.value},
 		Integrality: m.integer,
 	}
 }

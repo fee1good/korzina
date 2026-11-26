@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/fee1good/korzina/internal/basket"
 	"github.com/fee1good/korzina/internal/nutrition"
 	"github.com/fee1good/korzina/internal/recipes"
 )
@@ -157,6 +158,10 @@ func TestErrors(t *testing.T) {
 		{"bad home", command("plan", "--home", "buckwheat"), exitUsage, "category:grams"},
 		{"pin in baseline", command("baseline", "--pin", "pea_soup:1"),
 			exitUsage, "flag provided but not defined"},
+		{"home in baseline", command("baseline", "--home", "buckwheat:500"),
+			exitUsage, "flag provided but not defined"},
+		{"zero max repeat", command("plan", "--budget", "3000", "--max-repeat", "0"),
+			exitUsage, "--max-repeat must be at least 1"},
 		{"extra args", command("plan", "--budget", "3000", "extra"),
 			exitUsage, "unexpected arguments"},
 		{"no budget", command("plan"), exitError, "budget must be a positive number"},
@@ -164,6 +169,8 @@ func TestErrors(t *testing.T) {
 			"--home", "caviar:100"), exitError, `unknown at-home category "caviar"`},
 		{"unknown pin", command("plan", "--budget", "3000", "--pin", "pizza:1"),
 			exitError, `unknown pinned dish "pizza"`},
+		{"pin over budget", command("plan", "--budget", "300", "--pin", "pea_soup:20"),
+			exitError, "pinned dishes do not fit the budget"},
 		{"missing catalog", append([]string{"plan", "--budget", "3000",
 			"--catalog", "testdata/missing.json"}, familyFlags...),
 			exitError, "read catalog"},
@@ -189,7 +196,9 @@ func TestHelp(t *testing.T) {
 	if code != exitOK {
 		t.Errorf("exit code %d, want 0", code)
 	}
-	for _, f := range []string{"-budget", "-member", "-exclude", "-home", "-pin", "-json"} {
+	for _, f := range []string{
+		"-budget", "-member", "-exclude", "-home", "-pin", "-max-repeat", "-json",
+	} {
 		if !strings.Contains(stderr, f) {
 			t.Errorf("help does not mention %s", f)
 		}
@@ -262,6 +271,18 @@ func TestListFlags(t *testing.T) {
 	for _, s := range []string{"pea_soup", "pea_soup:0", "pea_soup:1.5"} {
 		if err := pins.Set(s); err == nil {
 			t.Errorf("pins.Set(%q) accepted", s)
+		}
+	}
+}
+
+func TestWriteTextEmptyPlan(t *testing.T) {
+	var b strings.Builder
+	if err := writeText(&b, modePlan, basket.Result{Budget: 10}); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"блюд нет", "покупок нет", "Итого: 0.00 ₽ из 10.00 ₽"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("output does not contain %q:\n%s", want, b.String())
 		}
 	}
 }

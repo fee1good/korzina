@@ -49,6 +49,7 @@ type options struct {
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	context.AfterFunc(ctx, stop)
 	code := run(ctx, os.Args[1:], os.Stdout, os.Stderr)
 	stop()
 	os.Exit(code)
@@ -110,7 +111,6 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 		"sex is f or m, repeat for each member")
 	fs.Var(exclude, "exclude", "tag to exclude (fish, meat, dairy, eggs), "+
 		"repeat or separate with commas")
-	fs.Var(home, "home", "food at home as category:grams, repeatable")
 	fs.BoolVar(&opts.json, "json", false, "print machine-readable json")
 	fs.StringVar(&opts.catalog, "catalog", "data/catalog.json", "catalog path")
 	fs.StringVar(&opts.nutrients, "nutrients", "data/nutrients.csv", "nutrients path")
@@ -119,6 +119,7 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 
 	pins := &countMap{}
 	if opts.mode == modePlan {
+		fs.Var(home, "home", "food at home as category:grams, repeatable")
 		fs.Var(pins, "pin", "dish to keep as dish_id:portions, repeatable")
 		fs.IntVar(&opts.req.MaxRepeat, "max-repeat", basket.DefaultMaxRepeat,
 			"max portions of one dish per family member")
@@ -132,6 +133,10 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	}
 	if len(members.members) == 0 {
 		return options{}, errors.New("at least one --member is required")
+	}
+	if opts.mode == modePlan && opts.req.MaxRepeat < 1 {
+		return options{}, fmt.Errorf(
+			"--max-repeat must be at least 1, got %d", opts.req.MaxRepeat)
 	}
 
 	opts.req.Members = members.members

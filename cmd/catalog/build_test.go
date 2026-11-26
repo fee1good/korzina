@@ -1,7 +1,10 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/fee1good/korzina/internal/catalog"
@@ -100,5 +103,61 @@ func TestNormName(t *testing.T) {
 		if got := normName(in); got != want {
 			t.Errorf("normName(%q) = %q, want %q", in, got, want)
 		}
+	}
+}
+
+func TestBuildRejectsBadRows(t *testing.T) {
+	const header = "category,title,price_min_rub,price_max_rub,pack_g_or_ml,pack_pcs,uuid\n"
+	const rosstat = "code,name,rf_rub,msk_rub\n1,\"Крупа гречневая-ядрица, кг\",80,90\n" +
+		"2,\"Яйца куриные, 10 шт\",100,110\n"
+	tests := []struct {
+		name, candidates, rosstat, msg string
+	}{
+		{"bad pack_pcs", header + "eggs,Яйца С1,90,100,,ten,e1\n", rosstat, "parse pack_pcs"},
+		{"unknown category", header + "caviar,Икра,900,1000,100,,c1\n", rosstat,
+			`unknown category "caviar"`},
+		{"no rosstat price", header + "rice,Рис,60,70,900,,r1\n", rosstat,
+			`no rosstat price for "Рис шлифованный"`},
+		{"empty candidates", "", rosstat, "missing header"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			dir := t.TempDir()
+			write := func(name, data string) {
+				if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(candidatesFile, tt.candidates)
+			write(rosstatFile, tt.rosstat)
+			_, _, err := build(dir)
+			if err == nil || !strings.Contains(err.Error(), tt.msg) {
+				t.Errorf("err = %v, want it to contain %q", err, tt.msg)
+			}
+		})
+	}
+}
+
+func TestBuildReportsMissingCategories(t *testing.T) {
+	dir := t.TempDir()
+	files := map[string]string{
+		candidatesFile: "category,title,price_min_rub,price_max_rub,pack_g_or_ml,pack_pcs,uuid\n" +
+			"buckwheat,Гречка,60,70,900,,b1\n",
+		rosstatFile: "code,name,rf_rub,msk_rub\n1,\"Крупа гречневая-ядрица, кг\",80,90\n",
+	}
+	for name, data := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, missing, err := build(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got.Items) != 1 || got.Items[0].ID != "b1" {
+		t.Errorf("items = %+v, want only b1", got.Items)
+	}
+	if slices.Contains(missing, "buckwheat") || !slices.Contains(missing, "rice") {
+		t.Errorf("missing = %v, want rice but not buckwheat", missing)
 	}
 }

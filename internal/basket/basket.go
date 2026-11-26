@@ -63,10 +63,9 @@ type Request struct {
 }
 
 type Dish struct {
-	ID        string
-	Name      string
-	Portions  int
-	Nutrients nutrition.Vector
+	ID       string
+	Name     string
+	Portions int
 }
 
 type Purchase struct {
@@ -211,14 +210,17 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 			dishes = append(dishes, d)
 		}
 	}
-	if err := p.checkPinned(req, dishes); err != nil {
+	if len(dishes) == 0 {
+		return Result{}, fmt.Errorf("%w: every dish is excluded", ErrInvalidRequest)
+	}
+	if err := p.checkPinned(req, dishes, norm); err != nil {
 		return Result{}, err
 	}
 
 	repeat := cmp.Or(req.MaxRepeat, DefaultMaxRepeat)
 	limit := float64(repeat * len(req.Members))
 
-	var m model
+	m := newModel()
 	xs := make([]int, len(dishes))
 	for i, d := range dishes {
 		pin := float64(req.Pinned[d.recipe.ID])
@@ -252,16 +254,19 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 		m.addRow(-req.AtHome[cat], highs.Inf, terms)
 	}
 
-	intake := func(n nutrition.Nutrient) []term {
+	for n := range nutrition.NumNutrients {
 		terms := make([]term, len(dishes))
 		for i, d := range dishes {
 			terms[i] = term{xs[i], d.nutrients[n]}
 		}
-		return terms
+		addNutrientRow(&m, n, norm[n], terms)
 	}
-	addNutrientRows(&m, norm, intake)
 
 	sol, err := p.solve(ctx, m)
+	if errors.Is(err, ErrNoSolution) && len(req.Pinned) > 0 {
+		return Result{}, fmt.Errorf(
+			"%w: pinned dishes do not fit the budget: %w", ErrInvalidRequest, err)
+	}
 	if err != nil {
 		return Result{}, err
 	}
@@ -274,10 +279,9 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 			continue
 		}
 		res.Dishes = append(res.Dishes, Dish{
-			ID:        d.recipe.ID,
-			Name:      d.recipe.Name,
-			Portions:  k,
-			Nutrients: d.nutrients.Scale(float64(k)),
+			ID:       d.recipe.ID,
+			Name:     d.recipe.Name,
+			Portions: k,
 		})
 		eaten = eaten.Add(d.nutrients.Scale(float64(k)))
 	}
@@ -310,7 +314,7 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 			"%w: every baseline category is excluded", ErrInvalidRequest)
 	}
 
-	var m model
+	m := newModel()
 	prods, ys := p.addProducts(&m, req.Budget, allowed, func(pr product) float64 {
 		perPack := p.foods[pr.item.Category].Nutrients(pr.grams)[nutrition.Kcal]
 		if !(perPack > 0) {
@@ -332,16 +336,11 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 		m.addRow(-highs.Inf, baselineShare*norm[nutrition.Kcal], terms)
 	}
 
-	addNutrientRows(&m, norm, func(n nutrition.Nutrient) []term {
-		if n != nutrition.Kcal {
-			return nil
-		}
-		terms := make([]term, len(prods))
-		for j, pr := range prods {
-			terms[j] = term{ys[j], gives(pr, n)}
-		}
-		return terms
-	})
+	kcal := make([]term, len(prods))
+	for j, pr := range prods {
+		kcal[j] = term{ys[j], gives(pr, nutrition.Kcal)}
+	}
+	addNutrientRow(&m, nutrition.Kcal, norm[nutrition.Kcal], kcal)
 
 	sol, err := p.solve(ctx, m)
 	if err != nil {
@@ -402,10 +401,13 @@ func (p *Planner) prepare(ctx context.Context, req Request) (nutrition.Vector, e
 	return norm, errors.Join(errs...)
 }
 
-func (p *Planner) checkPinned(req Request, allowed []dish) error {
+func (p *Planner) checkPinned(req Request, allowed []dish, norm nutrition.Vector) error {
 	var errs []error
+	var kcal float64
 	for _, id := range slices.Sorted(maps.Keys(req.Pinned)) {
-		if slices.ContainsFunc(allowed, func(d dish) bool { return d.recipe.ID == id }) {
+		i := slices.IndexFunc(allowed, func(d dish) bool { return d.recipe.ID == id })
+		if i >= 0 {
+			kcal += float64(req.Pinned[id]) * allowed[i].nutrients[nutrition.Kcal]
 			continue
 		}
 		if slices.ContainsFunc(p.dishes, func(d dish) bool { return d.recipe.ID == id }) {
@@ -415,6 +417,11 @@ func (p *Planner) checkPinned(req Request, allowed []dish) error {
 		}
 		errs = append(errs, fmt.Errorf(
 			"%w: unknown pinned dish %q", ErrInvalidRequest, id))
+	}
+	if limit := kcalMax * norm[nutrition.Kcal]; kcal > limit {
+		errs = append(errs, fmt.Errorf(
+			"%w: pinned dishes give %.0f kcal, over the %.0f%% cap of %.0f kcal",
+			ErrInvalidRequest, kcal, 100*kcalMax, limit))
 	}
 	return errors.Join(errs...)
 }
@@ -440,22 +447,17 @@ func (p *Planner) addProducts(
 	return prods, ys
 }
 
-func addNutrientRows(
-	m *model, norm nutrition.Vector, intake func(nutrition.Nutrient) []term,
-) {
-	for n := range nutrition.NumNutrients {
-		terms := intake(n)
-		if len(terms) == 0 || !(norm[n] > 0) {
-			continue
-		}
-		target := norm[n]
-		if n == nutrition.Kcal {
-			target = kcalMin * norm[n]
-			m.addRow(-highs.Inf, kcalMax*norm[n], terms)
-		}
-		s := m.addCol(weight(n), 0, 1, false)
-		m.addRow(target, highs.Inf, append(slices.Clone(terms), term{s, norm[n]}))
+func addNutrientRow(m *model, n nutrition.Nutrient, norm float64, terms []term) {
+	if !(norm > 0) {
+		return
 	}
+	target := norm
+	if n == nutrition.Kcal {
+		target = kcalMin * norm
+		m.addRow(-highs.Inf, kcalMax*norm, terms)
+	}
+	s := m.addCol(weight(n), 0, 1, false)
+	m.addRow(target, highs.Inf, append(slices.Clone(terms), term{s, norm}))
 }
 
 func weight(n nutrition.Nutrient) float64 {
@@ -482,6 +484,9 @@ func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, error) {
 	sol, err := p.solver.Solve(prob)
 	if err != nil {
 		return highs.Solution{}, fmt.Errorf("solve basket: %w", err)
+	}
+	if err := ctx.Err(); err != nil {
+		return highs.Solution{}, err
 	}
 	if sol.ColValue == nil {
 		return highs.Solution{}, fmt.Errorf("%w: solver status %s", ErrNoSolution, sol.Status)

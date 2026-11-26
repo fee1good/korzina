@@ -184,8 +184,11 @@ func TestSolveUnbounded(t *testing.T) {
 	if err != nil {
 		t.Fatalf("solve: %v", err)
 	}
-	if sol.Status == StatusOptimal {
-		t.Fatalf("status = optimal, want unbounded")
+	if sol.Status != StatusUnbounded && sol.Status != StatusUnboundedOrInfeasible {
+		t.Errorf("status = %s, want unbounded", sol.Status)
+	}
+	if sol.ColValue != nil {
+		t.Errorf("col values = %v, want nil", sol.ColValue)
 	}
 }
 

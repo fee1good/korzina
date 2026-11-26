@@ -308,6 +308,17 @@ func TestParseNormsMinimal(t *testing.T) {
 		Vector{1900, 70, 60, 280, 20, 100, 900, 1.5, 1.8, 400, 1200, 10, 420})
 }
 
+func TestDailyChildAgeGap(t *testing.T) {
+	data := strings.Replace(validNorms, `ages: "1-17"`, `ages: "1-6"`, 1)
+	n, err := ParseNorms([]byte(data))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if _, err := n.Daily(Member{Sex: Female, Age: 10}); !errors.Is(err, ErrInvalidMember) {
+		t.Errorf("err = %v, want ErrInvalidMember", err)
+	}
+}
+
 func TestParseNormsRejectsBrokenFile(t *testing.T) {
 	tests := []struct {
 		name, old, new string
@@ -321,6 +332,7 @@ func TestParseNormsRejectsBrokenFile(t *testing.T) {
 		{"child unknown field", "mg_mg: 80}", "mg_mg: 80, zinc_mg: 3}"},
 		{"child bad sex", "sex: any", "sex: x"},
 		{"zero ca over 65", "ca_mg_over_65: 1200", "ca_mg_over_65: 0"},
+		{"adult bands end early", `age_bands: ["18-64"]`, `age_bands: ["18-60"]`},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

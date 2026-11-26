@@ -121,9 +121,12 @@ func TestPlanTinyBudgetShowsShortfall(t *testing.T) {
 		t.Errorf("kcal shortfall not reported: %v", short)
 	}
 	for _, c := range short {
-		if c.Percent >= c.Target || !(c.Norm > 0) {
-			t.Errorf("bad shortfall %+v", c)
+		if !(c.Norm > 0) {
+			t.Errorf("shortfall without norm %+v", c)
 		}
+	}
+	if kcal := res.Coverage[nutrition.Kcal].Percent; !(kcal > 0) || kcal >= 100*kcalMin {
+		t.Errorf("kcal coverage %.1f%%, want between 0 and %.0f%%", kcal, 100*kcalMin)
 	}
 }
 
@@ -143,6 +146,9 @@ func TestPlanNotWorseThanBaseline(t *testing.T) {
 		got, ref := plan.Coverage[n].Percent, base.Coverage[n].Percent
 		if got < ref {
 			t.Errorf("%s: plan %.1f%%, baseline %.1f%%", n, got, ref)
+		}
+		if plan.Coverage[n].Short() {
+			t.Errorf("%s: plan covers %.1f%% at budget %.0f", n, got, req.Budget)
 		}
 	}
 }
@@ -264,6 +270,7 @@ func TestPlanInvalidRequest(t *testing.T) {
 			r.Exclude = []recipes.Tag{recipes.Fish}
 			r.Pinned = map[string]int{fishRecipe(t): 1}
 		}},
+		{"pinned over kcal cap", func(r *Request) { r.Pinned = map[string]int{"pea_soup": 500} }},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -274,6 +281,72 @@ func TestPlanInvalidRequest(t *testing.T) {
 				t.Errorf("err = %v, want ErrInvalidRequest", err)
 			}
 		})
+	}
+}
+
+func TestPlanEveryDishExcluded(t *testing.T) {
+	p := loadPlanner(t)
+	p.dishes = slices.DeleteFunc(p.dishes, func(d dish) bool { return len(d.recipe.Tags) == 0 })
+	p.solver = SolverFunc(func(highs.Problem) (highs.Solution, error) {
+		t.Error("solver must not be called")
+		return highs.Solution{}, nil
+	})
+	_, err := p.Plan(t.Context(), Request{
+		Budget:  1000,
+		Members: family(),
+		Exclude: []recipes.Tag{recipes.Fish, recipes.Meat, recipes.Dairy, recipes.Eggs},
+	})
+	if !errors.Is(err, ErrInvalidRequest) {
+		t.Errorf("err = %v, want ErrInvalidRequest", err)
+	}
+}
+
+func TestPlanPinnedOverBudget(t *testing.T) {
+	t.Parallel()
+	p := loadPlanner(t)
+	_, err := p.Plan(t.Context(), Request{
+		Budget:  300,
+		Members: family(),
+		Pinned:  map[string]int{"pea_soup": 20},
+	})
+	if !errors.Is(err, ErrInvalidRequest) || !errors.Is(err, ErrNoSolution) {
+		t.Errorf("err = %v, want ErrInvalidRequest wrapping ErrNoSolution", err)
+	}
+}
+
+func TestPlanCanceledDuringSolve(t *testing.T) {
+	p := loadPlanner(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		cancel()
+		return highs.Solve(pr)
+	})
+	_, err := p.Plan(ctx, Request{Budget: 300, Members: family()})
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err = %v, want context.Canceled", err)
+	}
+}
+
+func TestPlanAcceptsStoppedEarlySolution(t *testing.T) {
+	p := loadPlanner(t)
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		return highs.Solution{
+			Status:   highs.StatusSolutionLimit,
+			ColValue: make([]float64, len(pr.Cost)),
+		}, nil
+	})
+	req := Request{Budget: 1000, Members: family()}
+	for name, solve := range map[string]func(context.Context, Request) (Result, error){
+		"plan": p.Plan, "baseline": p.Baseline,
+	} {
+		res, err := solve(t.Context(), req)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if len(res.Dishes) != 0 || len(res.Purchases) != 0 || res.Total != 0 {
+			t.Errorf("%s: zero solution gave %+v", name, res)
+		}
 	}
 }
 

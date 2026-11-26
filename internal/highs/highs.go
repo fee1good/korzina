@@ -113,7 +113,10 @@ func Solve(p Problem) (Solution, error) {
 	}
 	colValue := make([]float64, numCol)
 	rowValue := make([]float64, numRow)
-	C.Highs_getSolution(h, doubles(colValue), nil, doubles(rowValue), nil)
+	if C.Highs_getSolution(h, doubles(colValue), nil, doubles(rowValue), nil) ==
+		C.kHighsStatusError {
+		return Solution{Status: status}, errors.New("highs get solution failed")
+	}
 	sol.ColValue = colValue
 	sol.RowValue = rowValue
 	sol.Objective = p.Offset
