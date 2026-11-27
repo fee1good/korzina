@@ -33,10 +33,11 @@ const (
 	proteinWeight = 3
 	otherWeight   = 1
 
-	solveTimeLimit = 10 * time.Second
-	mipRelGap      = 0.005
-	mipMaxNodes    = 5000
-	shortfallTol   = 1e-6
+	solveTimeLimit  = 1800 * time.Millisecond
+	firstPhaseShare = 0.75
+	mipRelGap       = 0.005
+	mipMaxNodes     = 5000
+	shortfallTol    = 1e-6
 )
 
 var baselineCategories = []string{
@@ -128,6 +129,7 @@ type Planner struct {
 	dishes     []dish
 	products   []product
 	categories map[string]bool
+	options    highs.Options
 }
 
 func NewPlanner(
@@ -148,6 +150,11 @@ func NewPlanner(
 		norms:      norms,
 		foods:      foods,
 		categories: map[string]bool{},
+		options: highs.Options{
+			TimeLimit:   solveTimeLimit,
+			MIPRelGap:   mipRelGap,
+			MIPMaxNodes: mipMaxNodes,
+		},
 	}
 	var errs []error
 	for _, it := range cat.Items {
@@ -180,7 +187,24 @@ func NewPlanner(
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
+	p.products = undominated(p.products)
 	return p, nil
+}
+
+func undominated(prods []product) []product {
+	return slices.DeleteFunc(slices.Clone(prods), func(a product) bool {
+		return slices.ContainsFunc(prods, func(b product) bool {
+			return dominates(b, a)
+		})
+	})
+}
+
+func dominates(b, a product) bool {
+	if b.item.ID == a.item.ID || b.item.Category != a.item.Category ||
+		b.grams < a.grams || b.item.Price > a.item.Price {
+		return false
+	}
+	return b.grams > a.grams || b.item.Price < a.item.Price || b.item.ID < a.item.ID
 }
 
 func packGrams(it catalog.Item, foods nutrition.Foods) (float64, error) {
@@ -505,7 +529,10 @@ func (e *solveError) infeasible() bool {
 }
 
 func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, bool, error) {
-	sol, err := p.run(ctx, m, nil)
+	began := time.Now()
+	first := p.options
+	first.TimeLimit = time.Duration(firstPhaseShare * float64(p.options.TimeLimit))
+	sol, err := p.run(ctx, m, nil, first)
 	if err != nil {
 		return highs.Solution{}, false, err
 	}
@@ -514,7 +541,13 @@ func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, bool, err
 	if !(short > shortfallTol) {
 		return sol, optimal, nil
 	}
-	cheaper, err := p.run(ctx, m.priceOnly(short+shortfallTol*(1+short)), sol.ColValue)
+	second := p.options
+	if second.TimeLimit > 0 {
+		second.TimeLimit = max(p.options.TimeLimit-time.Since(began),
+			p.options.TimeLimit/10)
+	}
+	cheaper, err := p.run(ctx, m.priceOnly(short+shortfallTol*(1+short)),
+		sol.ColValue, second)
 	if errors.Is(err, ErrNoSolution) {
 		return sol, false, nil
 	}
@@ -524,17 +557,15 @@ func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, bool, err
 	return cheaper, optimal && cheaper.Status == highs.StatusOptimal, nil
 }
 
-func (p *Planner) run(ctx context.Context, m model, start []float64) (highs.Solution, error) {
+func (p *Planner) run(
+	ctx context.Context, m model, start []float64, opts highs.Options,
+) (highs.Solution, error) {
 	if err := ctx.Err(); err != nil {
 		return highs.Solution{}, err
 	}
 	prob := m.problem()
 	prob.Start = start
-	prob.Options = highs.Options{
-		TimeLimit:   solveTimeLimit,
-		MIPRelGap:   mipRelGap,
-		MIPMaxNodes: mipMaxNodes,
-	}
+	prob.Options = opts
 	sol, err := p.solver.Solve(prob)
 	if err != nil {
 		return highs.Solution{}, fmt.Errorf("solve basket: %w", err)

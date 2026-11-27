@@ -15,7 +15,7 @@ const (
 	recipesPath   = "../../data/recipes.yaml"
 )
 
-func loadPlanner(t *testing.T) *Planner {
+func loadPlanner(t testing.TB) *Planner {
 	t.Helper()
 	cat, err := catalog.FileSource{Path: catalogPath}.Load(t.Context())
 	if err != nil {

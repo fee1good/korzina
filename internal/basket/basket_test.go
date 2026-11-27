@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/fee1good/korzina/internal/catalog"
 	"github.com/fee1good/korzina/internal/highs"
@@ -630,17 +631,33 @@ func weightedShortfall(r Result) float64 {
 
 func TestPlanPassesSolverOptions(t *testing.T) {
 	p := loadPlanner(t)
-	var got highs.Options
+	var got []highs.Options
 	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
-		got = pr.Options
+		got = append(got, pr.Options)
 		return highs.Solve(pr)
 	})
 	if _, err := p.Plan(t.Context(), Request{Budget: 300, Members: family()}); err != nil {
 		t.Fatal(err)
 	}
-	want := highs.Options{TimeLimit: solveTimeLimit, MIPRelGap: mipRelGap, MIPMaxNodes: mipMaxNodes}
-	if got != want {
-		t.Errorf("options = %+v, want %+v", got, want)
+	if len(got) != 2 {
+		t.Fatalf("solver calls = %d, want 2", len(got))
+	}
+	want := highs.Options{
+		TimeLimit:   time.Duration(firstPhaseShare * float64(solveTimeLimit)),
+		MIPRelGap:   mipRelGap,
+		MIPMaxNodes: mipMaxNodes,
+	}
+	if got[0] != want {
+		t.Errorf("first phase options = %+v, want %+v", got[0], want)
+	}
+	second := got[1]
+	if second.MIPRelGap != mipRelGap || second.MIPMaxNodes != mipMaxNodes {
+		t.Errorf("second phase options = %+v, want gap and nodes of %+v", second, want)
+	}
+	lo, hi := solveTimeLimit/10, solveTimeLimit
+	if second.TimeLimit < lo || second.TimeLimit > hi {
+		t.Errorf("second phase time limit = %v, want within [%v, %v]",
+			second.TimeLimit, lo, hi)
 	}
 }
 
@@ -767,4 +784,26 @@ func fishRecipe(t *testing.T) string {
 		t.Fatal("no fish recipe")
 	}
 	return book[i].ID
+}
+
+func TestUndominated(t *testing.T) {
+	pr := func(id, cat string, grams, price float64) product {
+		return product{item: catalog.Item{ID: id, Category: cat, Price: price}, grams: grams}
+	}
+	got := undominated([]product{
+		pr("big_cheap", "rice", 1000, 60),
+		pr("small_dear", "rice", 900, 70),
+		pr("small_cheap", "rice", 500, 30),
+		pr("twin_b", "milk", 1000, 80),
+		pr("twin_a", "milk", 1000, 80),
+		pr("other_cat", "salt", 500, 100),
+	})
+	var ids []string
+	for _, p := range got {
+		ids = append(ids, p.item.ID)
+	}
+	want := []string{"big_cheap", "small_cheap", "twin_a", "other_cat"}
+	if !slices.Equal(ids, want) {
+		t.Errorf("undominated = %v, want %v", ids, want)
+	}
 }
