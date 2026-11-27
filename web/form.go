@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/fee1good/korzina/internal/basket"
+	"github.com/fee1good/korzina/internal/labels"
 	"github.com/fee1good/korzina/internal/nutrition"
 	"github.com/fee1good/korzina/internal/recipes"
 )
@@ -174,7 +175,7 @@ func (s *Server) request(f formState) (basket.Request, []string) {
 	case !(budget > 0):
 		fail("Сумма сертификата должна быть больше нуля.")
 	case budget > maxBudget:
-		fail("Сумма сертификата слишком большая: не больше %s.", rub(maxBudget))
+		fail("Сумма сертификата слишком большая: не больше %s.", labels.Rub(maxBudget))
 	default:
 		req.Budget = budget
 	}

@@ -380,3 +380,35 @@ func (n *Norms) FamilyNorm(members []Member) (Vector, error) {
 	}
 	return sum.Scale(7), nil
 }
+
+type AgeGroup struct {
+	From  int
+	To    int
+	Child bool
+	BySex bool
+}
+
+func (g AgeGroup) Open() bool {
+	return g.To == math.MaxInt
+}
+
+func (n *Norms) AgeGroups() []AgeGroup {
+	var out []AgeGroup
+	for _, c := range n.children {
+		i := slices.IndexFunc(out, func(g AgeGroup) bool {
+			return g.From == c.band.lo && g.To == c.band.hi
+		})
+		if i < 0 {
+			out = append(out, AgeGroup{From: c.band.lo, To: c.band.hi, Child: true})
+			i = len(out) - 1
+		}
+		if c.sex != "any" {
+			out[i].BySex = true
+		}
+	}
+	slices.SortFunc(out, func(a, b AgeGroup) int { return cmp.Compare(a.From, b.From) })
+	for _, b := range append(slices.Clone(n.ageBands), n.elderlyBands...) {
+		out = append(out, AgeGroup{From: b.lo, To: b.hi})
+	}
+	return out
+}

@@ -18,6 +18,7 @@ import (
 
 	"github.com/fee1good/korzina/internal/basket"
 	"github.com/fee1good/korzina/internal/dataset"
+	"github.com/fee1good/korzina/internal/labels"
 )
 
 const family = "sex=f&age=30&act=1&sex=m&age=9&act=1&sex=f&age=5&act=1"
@@ -467,7 +468,7 @@ func TestDishButtons(t *testing.T) {
 func TestEveryCategoryHasRussianName(t *testing.T) {
 	data := loadData(t)
 	for _, it := range data.Catalog.Items {
-		if _, ok := categoryNames[it.Category]; !ok {
+		if !labels.HasCategory(it.Category) {
 			t.Errorf("category %q has no Russian name", it.Category)
 		}
 	}
@@ -496,15 +497,6 @@ func TestFormatting(t *testing.T) {
 	tests := []struct {
 		got, want string
 	}{
-		{rub(3000), "3000 ₽"},
-		{rub(12345.5), "12 345,50 ₽"},
-		{rub(49.99), "49,99 ₽"},
-		{amount(39900), "39 900"},
-		{amount(2.25), "2,2"},
-		{portions(1), "1 порция"},
-		{portions(3), "3 порции"},
-		{portions(12), "12 порций"},
-		{portions(21), "21 порция"},
 		{ruDate("2026-11-26"), "26.11.2026"},
 		{barWidth(250), "150.0"},
 		{barWidth(-1), "0.0"},

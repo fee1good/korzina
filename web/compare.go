@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/fee1good/korzina/internal/basket"
+	"github.com/fee1good/korzina/internal/labels"
 	"github.com/fee1good/korzina/internal/nutrition"
 )
 
@@ -54,9 +55,9 @@ func compareBaskets(ours, base basket.Result) *compareView {
 		baseCov[c.Nutrient] = c
 	}
 	v := &compareView{
-		Budget:    rub(ours.Budget),
-		BaseTotal: rub(base.Total),
-		OurTotal:  rub(ours.Total),
+		Budget:    labels.Rub(ours.Budget),
+		BaseTotal: labels.Rub(base.Total),
+		OurTotal:  labels.Rub(ours.Total),
 	}
 	var notable []highlight
 	for _, c := range ours.Coverage {
@@ -64,7 +65,7 @@ func compareBaskets(ours, base basket.Result) *compareView {
 		if !ok {
 			continue
 		}
-		name := nutrientLabels[c.Nutrient].name
+		name := labels.NutrientOf(c.Nutrient).Name
 		ourColor := colorOK
 		if c.Short() {
 			ourColor = colorShort
@@ -85,7 +86,7 @@ func compareBaskets(ours, base basket.Result) *compareView {
 func bar(label string, c basket.Coverage, color string) barView {
 	return barView{
 		Label:   label,
-		Percent: percent(c),
+		Percent: labels.Percent(c),
 		Width:   barWidth(c.Percent),
 		Color:   color,
 		Short:   c.Short(),
@@ -107,7 +108,7 @@ func notableGain(ours, base basket.Coverage) (highlight, bool) {
 }
 
 func summary(budget float64, notable []highlight) string {
-	head := "На те же " + rub(budget)
+	head := "На те же " + labels.Rub(budget)
 	if len(notable) == 0 {
 		return head + " заметной разницы с обычной корзиной нет."
 	}
@@ -125,7 +126,7 @@ func summary(budget float64, notable []highlight) string {
 
 	var parts, missing []string
 	for _, h := range notable {
-		name := nutrientLabels[h.nutrient].gen
+		name := labels.NutrientOf(h.nutrient).Gen
 		if math.IsInf(h.ratio, 1) {
 			missing = append(missing, name)
 			continue
@@ -149,5 +150,5 @@ func times(r float64) string {
 		r = tenths / 10
 	}
 	n := int(math.Round(r))
-	return strconv.Itoa(n) + " " + plural(n, "раз", "раза", "раз")
+	return strconv.Itoa(n) + " " + labels.Plural(n, "раз", "раза", "раз")
 }

@@ -3,6 +3,7 @@ package nutrition
 import (
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"testing"
 
@@ -345,5 +346,35 @@ func TestParseNormsRejectsBrokenFile(t *testing.T) {
 				t.Fatalf("err = %v, want ErrInvalidNorms", err)
 			}
 		})
+	}
+}
+
+func TestAgeGroups(t *testing.T) {
+	n := loadNorms(t)
+	got := n.AgeGroups()
+	want := []AgeGroup{
+		{From: 1, To: 2, Child: true},
+		{From: 3, To: 6, Child: true},
+		{From: 7, To: 10, Child: true},
+		{From: 11, To: 14, Child: true, BySex: true},
+		{From: 15, To: 17, Child: true, BySex: true},
+		{From: 18, To: 29},
+		{From: 30, To: 44},
+		{From: 45, To: 64},
+		{From: 65, To: 74},
+		{From: 75, To: math.MaxInt},
+	}
+	if !slices.Equal(got, want) {
+		t.Fatalf("AgeGroups() = %v, want %v", got, want)
+	}
+	if !got[len(got)-1].Open() || got[0].Open() {
+		t.Error("only the last group must be open")
+	}
+	for _, g := range got {
+		for _, sex := range []Sex{Male, Female} {
+			if _, err := n.Daily(Member{Sex: sex, Age: g.From}); err != nil {
+				t.Errorf("group %v: %v", g, err)
+			}
+		}
 	}
 }

@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/fee1good/korzina/internal/basket"
+	"github.com/fee1good/korzina/internal/labels"
 	"github.com/fee1good/korzina/internal/nutrition"
 	"github.com/fee1good/korzina/internal/recipes"
 )
@@ -145,7 +146,7 @@ func (s *Server) sheet(
 		Family:     familyLabel(req.Members),
 	}
 	for _, d := range res.Dishes {
-		pd := printDish{Name: d.Name, Portions: portions(d.Portions)}
+		pd := printDish{Name: d.Name, Portions: labels.Portions(d.Portions)}
 		if r, ok := s.recipes[d.ID]; ok {
 			pd.Cookware = cookwareNames[r.Cookware]
 			pd.Ingredients = ingredientList(r.Ingredients)
@@ -159,14 +160,14 @@ func ingredientList(ins []recipes.Ingredient) string {
 	parts := make([]string, 0, len(ins))
 	for _, in := range ins {
 		parts = append(parts, fmt.Sprintf("%s %s г",
-			strings.ToLower(categoryName(in.Category)), grams(in.Grams)))
+			strings.ToLower(labels.Category(in.Category)), grams(in.Grams)))
 	}
 	return strings.Join(parts, ", ")
 }
 
 func grams(v float64) string {
 	if v == math.Trunc(v) {
-		return group(int64(v))
+		return labels.Group(int64(v))
 	}
 	return strings.Replace(strconv.FormatFloat(v, 'f', 1, 64), ".", ",", 1)
 }
@@ -191,7 +192,7 @@ func memberLabel(m nutrition.Member) string {
 	default:
 		who = "мальчик"
 	}
-	return fmt.Sprintf("%s %d %s", who, m.Age, plural(m.Age, "год", "года", "лет"))
+	return fmt.Sprintf("%s %d %s", who, m.Age, labels.Plural(m.Age, "год", "года", "лет"))
 }
 
 func readBatch(q url.Values) []formState {

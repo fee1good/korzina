@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fee1good/korzina/internal/basket"
+	"github.com/fee1good/korzina/internal/labels"
 )
 
 const barScale = 150
@@ -105,7 +106,7 @@ type resultView struct {
 func categoryOptions(cats map[string]bool) []option {
 	var out []option
 	for cat := range cats {
-		out = append(out, option{Value: cat, Name: categoryName(cat)})
+		out = append(out, option{Value: cat, Name: labels.Category(cat)})
 	}
 	slices.SortFunc(out, func(a, b option) int {
 		return cmp.Or(cmp.Compare(a.Name, b.Name), cmp.Compare(a.Value, b.Value))
@@ -151,9 +152,9 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 
 func (s *Server) result(f formState, res basket.Result) *resultView {
 	v := &resultView{
-		Budget:    rub(res.Budget),
-		Total:     rub(res.Total),
-		Left:      rub(math.Max(0, res.Budget-res.Total)),
+		Budget:    labels.Rub(res.Budget),
+		Total:     labels.Rub(res.Total),
+		Left:      labels.Rub(math.Max(0, res.Budget-res.Total)),
 		Optimal:   res.Optimal,
 		Store:     s.store,
 		PriceDate: ruDate(s.priceDate),
@@ -163,7 +164,7 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 	for _, d := range res.Dishes {
 		v.Dishes = append(v.Dishes, dishView{
 			Name:      d.Name,
-			Portions:  portions(d.Portions),
+			Portions:  labels.Portions(d.Portions),
 			Pinned:    slices.Contains(pinned, d.ID),
 			RemoveURL: planURL(f.removeDish(d.ID)),
 			PinURL:    planURL(f.pinDish(d.ID, d.Portions)),
@@ -174,24 +175,24 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 		v.Purchases = append(v.Purchases, purchaseView{
 			Name:  p.Name,
 			Packs: p.Packs,
-			Price: rub(p.Price),
-			Cost:  rub(p.Cost),
+			Price: labels.Rub(p.Price),
+			Cost:  labels.Rub(p.Cost),
 		})
 	}
 	for _, c := range res.Coverage {
-		l := nutrientLabels[c.Nutrient]
+		l := labels.NutrientOf(c.Nutrient)
 		v.Coverage = append(v.Coverage, coverageView{
-			Name:    l.name,
-			Amount:  amount(c.Amount) + " " + l.unit,
-			Norm:    amount(c.Norm) + " " + l.unit,
-			Percent: percent(c),
+			Name:    l.Name,
+			Amount:  labels.Amount(c.Amount) + " " + l.Unit,
+			Norm:    labels.Amount(c.Norm) + " " + l.Unit,
+			Percent: labels.Percent(c),
 			Width:   barWidth(c.Percent),
 			Short:   c.Short(),
 		})
 	}
 	for _, c := range res.Shortfalls() {
 		v.Shortfalls = append(v.Shortfalls, fmt.Sprintf("%s: %s%% из %.0f%%",
-			strings.ToLower(nutrientLabels[c.Nutrient].name), percent(c), c.Target))
+			strings.ToLower(labels.NutrientOf(c.Nutrient).Name), labels.Percent(c), c.Target))
 	}
 	return v
 }
@@ -205,12 +206,12 @@ func activityOptions() []option {
 }
 
 func tagViews(checked []string) []tagView {
-	out := make([]tagView, 0, len(tagLabels))
-	for _, t := range tagLabels {
+	out := make([]tagView, 0, len(labels.Tags()))
+	for _, t := range labels.Tags() {
 		out = append(out, tagView{
-			Value:   string(t.tag),
-			Name:    t.name,
-			Checked: slices.Contains(checked, string(t.tag)),
+			Value:   string(t.Tag),
+			Name:    t.Name,
+			Checked: slices.Contains(checked, string(t.Tag)),
 		})
 	}
 	return out
@@ -256,74 +257,6 @@ func (f formState) removeDish(id string) formState {
 func barWidth(p float64) string {
 	w := math.Min(math.Max(p, 0), barScale)
 	return strconv.FormatFloat(w, 'f', 1, 64)
-}
-
-func percent(c basket.Coverage) string {
-	p := math.Round(c.Percent)
-	if c.Short() {
-		p = math.Floor(c.Percent)
-	}
-	return strconv.FormatFloat(p, 'f', 0, 64)
-}
-
-func amount(v float64) string {
-	if math.Abs(v) < 10 {
-		return strings.Replace(strconv.FormatFloat(v, 'f', 1, 64), ".", ",", 1)
-	}
-	return group(int64(math.Round(v)))
-}
-
-func rub(v float64) string {
-	kop := int64(math.Round(v * 100))
-	s := group(kop / 100)
-	if rest := kop % 100; rest != 0 {
-		s += fmt.Sprintf(",%02d", abs(rest))
-	}
-	return s + " ₽"
-}
-
-func abs(v int64) int64 {
-	if v < 0 {
-		return -v
-	}
-	return v
-}
-
-func group(v int64) string {
-	sign := ""
-	if v < 0 {
-		sign, v = "-", -v
-	}
-	digits := strconv.FormatInt(v, 10)
-	if len(digits) <= 4 {
-		return sign + digits
-	}
-	var b strings.Builder
-	for i, d := range digits {
-		if i > 0 && (len(digits)-i)%3 == 0 {
-			b.WriteString(" ")
-		}
-		b.WriteRune(d)
-	}
-	return sign + b.String()
-}
-
-func portions(n int) string {
-	return strconv.Itoa(n) + " " + plural(n, "порция", "порции", "порций")
-}
-
-func plural(n int, one, few, many string) string {
-	n = n % 100
-	switch {
-	case n >= 11 && n <= 14:
-		return many
-	case n%10 == 1:
-		return one
-	case n%10 >= 2 && n%10 <= 4:
-		return few
-	default:
-		return many
-	}
 }
 
 func ruDate(iso string) string {
