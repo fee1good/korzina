@@ -1,0 +1,41 @@
+x-app: &app
+  build: .
+  image: korzina:latest
+  restart: unless-stopped
+  read_only: true
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  server:
+    <<: *app
+    command: ["korzina-server", "--addr", ":8080"]
+    expose:
+      - "8080"
+
+  bot:
+    <<: *app
+    profiles: ["bot"]
+    command: ["korzina-bot"]
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+
+  caddy:
+    image: caddy:2.10.2-alpine
+    restart: unless-stopped
+    depends_on:
+      - server
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

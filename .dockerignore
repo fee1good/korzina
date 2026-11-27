@@ -1,0 +1,12 @@
+.git
+.ralphex
+.claude
+bin
+data/raw
+docs
+**/testdata
+*.md
+Dockerfile
+docker-compose.yml
+Caddyfile
+.DS_Store
