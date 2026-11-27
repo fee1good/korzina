@@ -517,7 +517,8 @@ func weight(n nutrition.Nutrient) float64 {
 }
 
 type solveError struct {
-	status highs.ModelStatus
+	status  highs.ModelStatus
+	clipped bool
 }
 
 func (e *solveError) Error() string {
@@ -538,6 +539,11 @@ func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, bool, err
 	first := p.options
 	first.TimeLimit = time.Duration(firstPhaseShare * float64(p.options.TimeLimit))
 	sol, err := p.run(ctx, m, nil, first)
+	if se, ok := errors.AsType[*solveError](err); ok && se.clipped &&
+		se.status == highs.StatusTimeLimit {
+		<-ctx.Done()
+		return highs.Solution{}, false, ctx.Err()
+	}
 	if err != nil {
 		return highs.Solution{}, false, err
 	}
@@ -568,10 +574,12 @@ func (p *Planner) run(
 	if err := ctx.Err(); err != nil {
 		return highs.Solution{}, err
 	}
+	var clipped bool
 	if deadline, ok := ctx.Deadline(); ok {
 		left := max(time.Until(deadline), time.Millisecond)
 		if opts.TimeLimit == 0 || left < opts.TimeLimit {
 			opts.TimeLimit = left
+			clipped = true
 		}
 	}
 	prob := m.problem()
@@ -585,7 +593,7 @@ func (p *Planner) run(
 		return highs.Solution{}, err
 	}
 	if sol.ColValue == nil {
-		return highs.Solution{}, &solveError{status: sol.Status}
+		return highs.Solution{}, &solveError{status: sol.Status, clipped: clipped}
 	}
 	if len(sol.ColValue) != len(m.cost) {
 		return highs.Solution{}, fmt.Errorf(

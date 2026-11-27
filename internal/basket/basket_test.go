@@ -414,6 +414,31 @@ func TestPlanCanceledDuringSolve(t *testing.T) {
 	}
 }
 
+func TestPlanDeadlineCutSolverIsNotNoSolution(t *testing.T) {
+	p := loadUntimedPlanner(t)
+	slow := errors.New("slow")
+	ctx, cancel := context.WithTimeoutCause(t.Context(), 50*time.Millisecond, slow)
+	defer cancel()
+	var limit time.Duration
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		limit = pr.Options.TimeLimit
+		return highs.Solution{Status: highs.StatusTimeLimit}, nil
+	})
+	_, err := p.Plan(ctx, Request{Budget: 3000, Members: family()})
+	if limit <= 0 || limit > 50*time.Millisecond {
+		t.Errorf("solver time limit = %v, want cut to the deadline", limit)
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Errorf("err = %v, want context.DeadlineExceeded", err)
+	}
+	if errors.Is(err, ErrNoSolution) {
+		t.Errorf("err = %v, deadline cut must not be ErrNoSolution", err)
+	}
+	if !errors.Is(context.Cause(ctx), slow) {
+		t.Errorf("cause = %v, want %v", context.Cause(ctx), slow)
+	}
+}
+
 func TestPlanAcceptsStoppedEarlySolution(t *testing.T) {
 	p := loadPlanner(t)
 	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
