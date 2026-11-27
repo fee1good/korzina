@@ -129,6 +129,7 @@ type Planner struct {
 	foods      nutrition.Foods
 	dishes     []dish
 	products   []product
+	planProds  []product
 	categories map[string]bool
 	options    highs.Options
 }
@@ -188,7 +189,7 @@ func NewPlanner(
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
 	}
-	p.products = undominated(p.products)
+	p.planProds = undominated(p.products)
 	return p, nil
 }
 
@@ -266,7 +267,7 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 	for cat, g := range need {
 		used[cat] = g > req.AtHome[cat]
 	}
-	prods, ys := p.addProducts(&m, req.Budget, used, func(pr product) float64 {
+	prods, ys := addProducts(&m, p.planProds, req.Budget, used, func(pr product) float64 {
 		return math.Ceil((need[pr.item.Category] - req.AtHome[pr.item.Category]) / pr.grams)
 	})
 
@@ -345,7 +346,7 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 	}
 
 	m := newModel()
-	prods, ys := p.addProducts(&m, req.Budget, allowed, func(pr product) float64 {
+	prods, ys := addProducts(&m, p.products, req.Budget, allowed, func(pr product) float64 {
 		perPack := p.foods[pr.item.Category].Nutrients(pr.grams)[nutrition.Kcal]
 		if !(perPack > 0) {
 			return 0
@@ -467,13 +468,14 @@ func (p *Planner) checkPinned(req Request, allowed []dish, norm nutrition.Vector
 	return errors.Join(errs...)
 }
 
-func (p *Planner) addProducts(
-	m *model, budget float64, cats map[string]bool, bound func(product) float64,
+func addProducts(
+	m *model, all []product, budget float64, cats map[string]bool,
+	bound func(product) float64,
 ) ([]product, []int) {
 	var prods []product
 	var ys []int
 	var budgetRow []term
-	for _, pr := range p.products {
+	for _, pr := range all {
 		if !cats[pr.item.Category] {
 			continue
 		}

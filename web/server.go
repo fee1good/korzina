@@ -22,9 +22,10 @@ import (
 var assets embed.FS
 
 const (
-	DefaultTimeout   = 20 * time.Second
-	DefaultCacheSize = 256
-	DefaultWorkers   = 2
+	DefaultTimeout = 20 * time.Second
+	DefaultWorkers = 2
+
+	cacheSize = 256
 )
 
 const contentSecurityPolicy = "default-src 'self'; img-src 'self' data:; " +
@@ -48,12 +49,11 @@ type Planner interface {
 }
 
 type Config struct {
-	Data      dataset.Data
-	Planner   Planner
-	Timeout   time.Duration
-	Workers   int
-	CacheSize int
-	Logger    *slog.Logger
+	Data    dataset.Data
+	Planner Planner
+	Timeout time.Duration
+	Workers int
+	Logger  *slog.Logger
 }
 
 type Server struct {
@@ -97,7 +97,7 @@ func New(cfg Config) (*Server, error) {
 		store:      cfg.Data.Catalog.Meta.Store,
 		timeout:    cfg.Timeout,
 		slots:      make(chan struct{}, max(cfg.Workers, 1)),
-		cache:      newResultCache(cfg.CacheSize),
+		cache:      newResultCache(cacheSize),
 		tmpl:       tmpl,
 		static:     http.StripPrefix("/static/", http.FileServerFS(static)),
 		log:        cfg.Logger,

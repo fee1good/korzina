@@ -23,7 +23,7 @@ func TestLoad(t *testing.T) {
 		t.Fatalf("incomplete data: %d items, %d foods, norms %v, %d recipes",
 			len(data.Catalog.Items), len(data.Foods), data.Norms != nil, len(data.Recipes))
 	}
-	if _, err := data.Planner(nil); err != nil {
+	if _, err := data.Planner(); err != nil {
 		t.Fatalf("Planner: %v", err)
 	}
 }

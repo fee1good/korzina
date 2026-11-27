@@ -74,7 +74,7 @@ func newDialog(ctx context.Context, opts options) (*dialog.Dialog, error) {
 	if err != nil {
 		return nil, err
 	}
-	planner, err := data.Planner(nil)
+	planner, err := data.Planner()
 	if err != nil {
 		return nil, err
 	}

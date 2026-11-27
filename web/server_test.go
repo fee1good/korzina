@@ -45,14 +45,11 @@ func newTestServer(t *testing.T, cfg Config) *httptest.Server {
 	t.Helper()
 	cfg.Data = loadData(t)
 	if cfg.Planner == nil {
-		p, err := cfg.Data.Planner(nil)
+		p, err := cfg.Data.Planner()
 		if err != nil {
 			t.Fatal(err)
 		}
 		cfg.Planner = p
-	}
-	if cfg.CacheSize == 0 {
-		cfg.CacheSize = DefaultCacheSize
 	}
 	s, err := New(cfg)
 	if err != nil {
@@ -387,6 +384,37 @@ func TestPlanLimitsParallelSolves(t *testing.T) {
 	}
 	if n := fake.calls.Load(); n != 6 {
 		t.Errorf("planner calls = %d, want 6", n)
+	}
+}
+
+func TestPlanBusyWhileWaitingForWorker(t *testing.T) {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	fake := &fakePlanner{plan: func(_ context.Context, req basket.Request) (basket.Result, error) {
+		close(started)
+		<-release
+		return fakeResult(req), nil
+	}}
+	ts := newTestServer(t, Config{Planner: fake, Workers: 1, Timeout: 50 * time.Millisecond})
+	var wg sync.WaitGroup
+	wg.Go(func() {
+		resp, err := ts.Client().Get(ts.URL + "/plan?budget=1000&" + family)
+		if err != nil {
+			t.Error(err)
+			return
+		}
+		_ = resp.Body.Close()
+	})
+	<-started
+	code, body, _ := get(t, ts, "/plan?budget=2000&"+family, true)
+	close(release)
+	wg.Wait()
+	if code != http.StatusServiceUnavailable {
+		t.Errorf("queued request = %d, want 503", code)
+	}
+	mustContain(t, body, "Сервер сейчас занят")
+	if n := fake.calls.Load(); n != 1 {
+		t.Errorf("planner calls = %d, want 1", n)
 	}
 }
 

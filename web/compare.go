@@ -66,14 +66,10 @@ func compareBaskets(ours, base basket.Result) *compareView {
 			continue
 		}
 		name := labels.NutrientOf(c.Nutrient).Name
-		ourColor := colorOK
-		if c.Short() {
-			ourColor = colorShort
-		}
 		v.Rows = append(v.Rows, compareRow{
 			Name: name,
 			Base: bar(name+", обычная корзина", b, colorBase),
-			Ours: bar(name+", наша корзина", c, ourColor),
+			Ours: bar(name+", наша корзина", c, coverColor(c)),
 		})
 		if h, ok := notableGain(c, b); ok {
 			notable = append(notable, h)
@@ -91,6 +87,13 @@ func bar(label string, c basket.Coverage, color string) barView {
 		Color:   color,
 		Short:   c.Short(),
 	}
+}
+
+func coverColor(c basket.Coverage) string {
+	if c.Short() {
+		return colorShort
+	}
+	return colorOK
 }
 
 func notableGain(ours, base basket.Coverage) (highlight, bool) {

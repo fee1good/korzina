@@ -17,7 +17,7 @@
 <main>
 {{if .Result}}
 {{template "result" .Result}}
-<details class="edit"{{if .FormOpen}} open{{end}}>
+<details class="edit">
 <summary>Изменить сумму или состав семьи</summary>
 {{template "form" .}}
 </details>
@@ -162,13 +162,9 @@
 <h2>Сколько нормы закрывает меню</h2>
 <p class="hint">Тёмная черта на полосе означает 100% недельной нормы для всей семьи.</p>
 <ul class="coverage">
-{{range .Coverage}}<li class="nutrient{{if .Short}} short{{end}}">
-<div class="nutrient-head"><span>{{.Name}}</span><span class="pct">{{.Percent}}%</span></div>
-<svg class="bar" viewBox="0 0 150 12" preserveAspectRatio="none" role="img" aria-label="{{.Name}}: {{.Percent}}% нормы">
-<rect class="track" width="150" height="12" fill="#e3e5e8"/>
-<rect class="fill" width="{{.Width}}" height="12" fill="{{if .Short}}#b3261e{{else}}#2e7d32{{end}}"/>
-<line class="mark" x1="100" x2="100" y1="0" y2="12" stroke="#1a1a1a" stroke-width="3" vector-effect="non-scaling-stroke"/>
-</svg>
+{{range .Coverage}}<li class="nutrient{{if .Bar.Short}} short{{end}}">
+<div class="nutrient-head"><span>{{.Name}}</span><span class="pct">{{.Bar.Percent}}%</span></div>
+{{template "bar" .Bar}}
 <div class="nutrient-detail">{{.Amount}} из {{.Norm}}</div>
 </li>
 {{end}}

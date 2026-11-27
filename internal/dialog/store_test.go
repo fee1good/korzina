@@ -68,6 +68,18 @@ func TestStoreForgetsAfterTTL(t *testing.T) {
 	}
 }
 
+func TestStoreResetsExpiredSessionBeforeSweep(t *testing.T) {
+	clk := &clock{now: time.Date(2026, 11, 27, 10, 0, 0, 0, time.UTC)}
+	st := NewStore(24*time.Hour, clk.Now)
+	st.Do(1, func(s Session) Session { s.Budget = 1000; return s })
+	clk.add(23*time.Hour + 30*time.Minute)
+	get(st, 2)
+	clk.add(40 * time.Minute)
+	if got := get(st, 1).Budget; got != 0 {
+		t.Errorf("expired session budget = %v, want 0", got)
+	}
+}
+
 func TestStoreSerializesOneChat(t *testing.T) {
 	st := NewStore(0, nil)
 	var wg sync.WaitGroup

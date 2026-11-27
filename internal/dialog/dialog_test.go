@@ -30,7 +30,7 @@ var testPlanner = sync.OnceValues(func() (*basket.Planner, error) {
 	if err != nil {
 		return nil, err
 	}
-	return data.Planner(nil)
+	return data.Planner()
 })
 
 func loadData(t *testing.T) dataset.Data {
@@ -46,13 +46,26 @@ type recorder struct {
 	mu   sync.Mutex
 	next Planner
 	reqs []basket.Request
+	ress []basket.Result
 }
 
 func (r *recorder) Plan(ctx context.Context, req basket.Request) (basket.Result, error) {
+	res, err := r.next.Plan(ctx, req)
 	r.mu.Lock()
+	defer r.mu.Unlock()
 	r.reqs = append(r.reqs, req)
-	r.mu.Unlock()
-	return r.next.Plan(ctx, req)
+	r.ress = append(r.ress, res)
+	return res, err
+}
+
+func (r *recorder) lastResult(t *testing.T) basket.Result {
+	t.Helper()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if len(r.ress) == 0 {
+		t.Fatal("planner was not called")
+	}
+	return r.ress[len(r.ress)-1]
 }
 
 func (r *recorder) last(t *testing.T) basket.Request {
@@ -185,6 +198,15 @@ func dump(replies []Reply) string {
 	return b.String()
 }
 
+func priceDay(t *testing.T) string {
+	t.Helper()
+	day, err := time.Parse(time.DateOnly, loadData(t).Catalog.Meta.CapturedAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return day.Format("02.01.2006")
+}
+
 func mustContain(t *testing.T, r Reply, subs ...string) {
 	t.Helper()
 	for _, s := range subs {
@@ -243,7 +265,7 @@ func TestFullDialog(t *testing.T) {
 	}
 	mustContain(t, got[0], "Корзина на неделю на 3000\u00a0₽", "Кальций", "Белки",
 		"Покупки стоят", "%")
-	mustContain(t, got[1], "Список покупок", "Пятёрочка", "26.11.2026", "Итого")
+	mustContain(t, got[1], "Список покупок", "Пятёрочка", priceDay(t), "Итого")
 	mustContain(t, got[2], "Меню на неделю", "1. ")
 
 	req := rec.last(t)
@@ -256,10 +278,7 @@ func TestFullDialog(t *testing.T) {
 		!slices.Equal(req.Exclude, []recipes.Tag{recipes.Fish}) {
 		t.Errorf("request = %+v", req)
 	}
-	res, err := p.Plan(t.Context(), req)
-	if err != nil {
-		t.Fatal(err)
-	}
+	res := rec.lastResult(t)
 	if res.Total > 3000 {
 		t.Errorf("total %v over budget", res.Total)
 	}
@@ -411,6 +430,91 @@ func TestTextAndStaleButtons(t *testing.T) {
 	}
 }
 
+func TestInvalidButtonsOnTheirStep(t *testing.T) {
+	var calls int
+	p := planFunc(func(_ context.Context, req basket.Request) (basket.Result, error) {
+		calls++
+		return fakeResult(req), nil
+	})
+	d := newDialog(t, p, 0)
+	byS := slices.IndexFunc(d.groups, func(g nutrition.AgeGroup) bool {
+		return g.Child && g.BySex
+	})
+	if byS < 0 {
+		t.Fatal("no child age group split by sex")
+	}
+	woman := []Person{{Kind: Woman, Group: len(d.groups) - 1, Sex: nutrition.Female}}
+	tests := []struct {
+		name string
+		s    Session
+		data []string
+	}{
+		{"age", Session{Step: StepAge, Budget: 1000, Kind: Woman},
+			[]string{"age:-1", "age:x", fmt.Sprintf("age:%d", len(d.groups)), "age:999"}},
+		{"sex", Session{Step: StepSex, Budget: 1000, Kind: Child, Group: byS},
+			[]string{"sex:x", "sex:", "sex:F"}},
+		{"exclude", Session{Step: StepExclude, Budget: 1000, Family: woman},
+			[]string{"ex:wine", "ex:"}},
+		{"result", Session{Step: StepResult, Budget: 1000, Family: woman},
+			[]string{"rm:"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, data := range tt.data {
+				s, got := d.Next(t.Context(), tt.s, Update{Data: data})
+				if s.Step != tt.s.Step || len(s.Family) != len(tt.s.Family) ||
+					len(s.Exclude) != 0 || len(s.Removed) != 0 {
+					t.Errorf("%q changed the session to %+v", data, s)
+				}
+				mustContain(t, got[0], "Эта кнопка уже не работает")
+			}
+		})
+	}
+	if calls != 0 {
+		t.Errorf("planner calls = %d, want 0", calls)
+	}
+}
+
+func TestWaitsForFreeWorker(t *testing.T) {
+	started := make(chan struct{})
+	release := make(chan struct{})
+	var wg sync.WaitGroup
+	p := planFunc(func(_ context.Context, req basket.Request) (basket.Result, error) {
+		close(started)
+		<-release
+		return fakeResult(req), nil
+	})
+	data := loadData(t)
+	d, err := New(Config{Planner: p, Norms: data.Norms, Timeout: 50 * time.Millisecond, Workers: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Session{Step: StepExclude, Budget: 1000, Family: []Person{{Kind: Woman,
+		Group: len(d.groups) - 1, Sex: nutrition.Female}}}
+	wg.Go(func() { d.Next(context.Background(), s, Update{Data: dataCalc}) })
+	<-started
+	_, got := d.Next(t.Context(), s, Update{Data: dataCalc})
+	close(release)
+	wg.Wait()
+	mustContain(t, got[0], "Попробуйте ещё раз через минуту")
+}
+
+func TestCanceledCalculation(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	p := planFunc(func(ctx context.Context, _ basket.Request) (basket.Result, error) {
+		cancel()
+		return basket.Result{}, ctx.Err()
+	})
+	d := newDialog(t, p, 0)
+	s := Session{Step: StepExclude, Budget: 1000, Family: []Person{{Kind: Woman,
+		Group: len(d.groups) - 1, Sex: nutrition.Female}}}
+	got, replies := d.Next(ctx, s, Update{Data: dataCalc})
+	mustContain(t, replies[0], "Расчёт прервался")
+	if got.Step != StepExclude {
+		t.Errorf("step = %v, want exclude", got.Step)
+	}
+}
+
 func TestHelpKeepsSession(t *testing.T) {
 	c := &chat{t: t, d: newDialog(t, planFunc(nil), 0)}
 	c.say("/start")
@@ -421,7 +525,7 @@ func TestHelpKeepsSession(t *testing.T) {
 		t.Errorf("help changed the session: %+v", c.s)
 	}
 	mustContain(t, got[0], "Как это работает", "/start", "не ест", "Убрать",
-		"Пятёрочка", "26.11.2026")
+		"Пятёрочка", priceDay(t))
 }
 
 func TestRemoveDish(t *testing.T) {

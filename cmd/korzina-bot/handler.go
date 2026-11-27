@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"errors"
 	"log/slog"
+	"strings"
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -93,7 +95,7 @@ func (h *handler) send(ctx context.Context, out sender, in incoming, r dialog.Re
 			Text:        r.Text,
 			ReplyMarkup: keyboard(r.Buttons),
 		})
-		if err == nil {
+		if err == nil || notModified(err) {
 			return
 		}
 		h.log.Debug("failed to edit message, sending a new one", "error", err)
@@ -105,6 +107,11 @@ func (h *handler) send(ctx context.Context, out sender, in incoming, r dialog.Re
 	}); err != nil {
 		h.log.Warn("failed to send message", "error", err)
 	}
+}
+
+func notModified(err error) bool {
+	return errors.Is(err, bot.ErrorBadRequest) &&
+		strings.Contains(err.Error(), "message is not modified")
 }
 
 func keyboard(rows [][]dialog.Button) models.ReplyMarkup {

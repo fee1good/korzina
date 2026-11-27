@@ -39,9 +39,6 @@ func (c *resultCache) get(key string) (basket.Result, bool) {
 }
 
 func (c *resultCache) put(key string, res basket.Result) {
-	if c.size <= 0 {
-		return
-	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if el, ok := c.items[key]; ok {

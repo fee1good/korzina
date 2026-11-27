@@ -19,7 +19,8 @@ import (
 const moneyTol = 1e-6
 
 func TestPlanFitsBudget(t *testing.T) {
-	p := loadPlanner(t)
+	t.Parallel()
+	p := loadUntimedPlanner(t)
 	res, err := p.Plan(t.Context(), Request{Budget: 3000, Members: family()})
 	if err != nil {
 		t.Fatal(err)
@@ -49,6 +50,7 @@ func TestPlanFitsBudget(t *testing.T) {
 }
 
 func TestPlanCalcium(t *testing.T) {
+	t.Parallel()
 	five := append(family(),
 		nutrition.Member{Sex: nutrition.Male, Age: 35},
 		nutrition.Member{Sex: nutrition.Female, Age: 14},
@@ -61,7 +63,7 @@ func TestPlanCalcium(t *testing.T) {
 		{"three people 3000", 3000, family()},
 		{"five people 6000", 6000, five},
 	}
-	p := loadPlanner(t)
+	p := loadUntimedPlanner(t)
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			res, err := p.Plan(t.Context(), Request{Budget: tt.budget, Members: tt.members})
@@ -105,7 +107,7 @@ func TestPlanExcludeFish(t *testing.T) {
 
 func TestPlanAtHomeLowersCost(t *testing.T) {
 	t.Parallel()
-	p := loadPlanner(t)
+	p := loadUntimedPlanner(t)
 	req := Request{Budget: 6000, Members: family()}
 	base, err := p.Plan(t.Context(), req)
 	if err != nil {
@@ -158,7 +160,8 @@ func TestPlanTinyBudgetShowsShortfall(t *testing.T) {
 }
 
 func TestPlanNotWorseThanBaseline(t *testing.T) {
-	p := loadPlanner(t)
+	t.Parallel()
+	p := loadUntimedPlanner(t)
 	req := Request{Budget: 3000, Members: family()}
 	plan, err := p.Plan(t.Context(), req)
 	if err != nil {
@@ -548,7 +551,7 @@ func TestPlanSecondPhaseLowersCost(t *testing.T) {
 		Members: family(),
 		Exclude: []recipes.Tag{recipes.Dairy},
 	}
-	p := loadPlanner(t)
+	p := loadUntimedPlanner(t)
 	var calls int
 	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
 		calls++
@@ -626,7 +629,7 @@ func TestPlanSecondPhaseKeepsShortfall(t *testing.T) {
 }
 
 func TestPlanSkipsSecondPhaseWhenCovered(t *testing.T) {
-	p := loadPlanner(t)
+	p := loadUntimedPlanner(t)
 	var calls int
 	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
 		calls++
@@ -830,5 +833,30 @@ func TestUndominated(t *testing.T) {
 	want := []string{"big_cheap", "small_cheap", "twin_a", "other_cat"}
 	if !slices.Equal(ids, want) {
 		t.Errorf("undominated = %v, want %v", ids, want)
+	}
+}
+
+func TestBaselineKeepsDominatedPacks(t *testing.T) {
+	p := loadPlanner(t)
+	if len(p.planProds) >= len(p.products) {
+		t.Fatalf("plan products %d, catalog %d: want some packs dropped for the plan",
+			len(p.planProds), len(p.products))
+	}
+	var cols int
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		cols = len(pr.Cost)
+		return highs.Solution{Status: highs.StatusInfeasible}, nil
+	})
+	if _, err := p.Baseline(t.Context(), Request{Budget: 3000, Members: family()}); err == nil {
+		t.Fatal("want an error from the infeasible solver")
+	}
+	var want int
+	for _, pr := range p.products {
+		if slices.Contains(baselineCategories, pr.item.Category) {
+			want++
+		}
+	}
+	if cols != want+1 {
+		t.Errorf("baseline model has %d columns, want %d products and one slack", cols, want)
 	}
 }

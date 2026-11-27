@@ -21,7 +21,6 @@ type option struct {
 }
 
 type memberView struct {
-	Index      int
 	Number     int
 	Sex        string
 	Age        string
@@ -56,10 +55,9 @@ type formView struct {
 }
 
 type pageView struct {
-	Form     formView
-	Result   *resultView
-	Errors   []string
-	FormOpen bool
+	Form   formView
+	Result *resultView
+	Errors []string
 }
 
 type dishView struct {
@@ -79,12 +77,10 @@ type purchaseView struct {
 }
 
 type coverageView struct {
-	Name    string
-	Amount  string
-	Norm    string
-	Percent string
-	Width   string
-	Short   bool
+	Name   string
+	Amount string
+	Norm   string
+	Bar    barView
 }
 
 type resultView struct {
@@ -124,7 +120,6 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 	}
 	for i, m := range f.Members {
 		v.Members = append(v.Members, memberView{
-			Index:      i,
 			Number:     i + 1,
 			Sex:        m.Sex,
 			Age:        m.Age,
@@ -143,10 +138,9 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 		})
 	}
 	return pageView{
-		Form:     v,
-		Result:   res,
-		Errors:   errs,
-		FormOpen: res == nil,
+		Form:   v,
+		Result: res,
+		Errors: errs,
 	}
 }
 
@@ -182,12 +176,10 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 	for _, c := range res.Coverage {
 		l := labels.NutrientOf(c.Nutrient)
 		v.Coverage = append(v.Coverage, coverageView{
-			Name:    l.Name,
-			Amount:  labels.Amount(c.Amount) + " " + l.Unit,
-			Norm:    labels.Amount(c.Norm) + " " + l.Unit,
-			Percent: labels.Percent(c),
-			Width:   barWidth(c.Percent),
-			Short:   c.Short(),
+			Name:   l.Name,
+			Amount: labels.Amount(c.Amount) + " " + l.Unit,
+			Norm:   labels.Amount(c.Norm) + " " + l.Unit,
+			Bar:    bar(l.Name, c, coverColor(c)),
 		})
 	}
 	for _, c := range res.Shortfalls() {

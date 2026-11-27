@@ -71,17 +71,16 @@ func newServer(ctx context.Context, opts options, log *slog.Logger) (*web.Server
 	if err != nil {
 		return nil, err
 	}
-	planner, err := data.Planner(nil)
+	planner, err := data.Planner()
 	if err != nil {
 		return nil, err
 	}
 	return web.New(web.Config{
-		Data:      data,
-		Planner:   planner,
-		Timeout:   opts.timeout,
-		Workers:   opts.workers,
-		CacheSize: web.DefaultCacheSize,
-		Logger:    log,
+		Data:    data,
+		Planner: planner,
+		Timeout: opts.timeout,
+		Workers: opts.workers,
+		Logger:  log,
 	})
 }
 

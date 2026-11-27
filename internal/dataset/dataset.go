@@ -52,6 +52,6 @@ func Load(ctx context.Context, p Paths) (Data, error) {
 	return Data{Catalog: cat, Foods: foods, Norms: norms, Recipes: book}, nil
 }
 
-func (d Data) Planner(solver basket.Solver) (*basket.Planner, error) {
-	return basket.NewPlanner(d.Catalog, d.Foods, d.Norms, d.Recipes, solver)
+func (d Data) Planner() (*basket.Planner, error) {
+	return basket.NewPlanner(d.Catalog, d.Foods, d.Norms, d.Recipes, nil)
 }

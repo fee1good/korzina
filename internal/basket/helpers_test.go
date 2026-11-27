@@ -40,6 +40,13 @@ func loadPlanner(t testing.TB) *Planner {
 	return p
 }
 
+func loadUntimedPlanner(t testing.TB) *Planner {
+	t.Helper()
+	p := loadPlanner(t)
+	p.options.TimeLimit = 0
+	return p
+}
+
 func family() []nutrition.Member {
 	return []nutrition.Member{
 		{Sex: nutrition.Female, Age: 30},

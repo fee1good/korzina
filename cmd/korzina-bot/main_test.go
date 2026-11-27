@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"strings"
@@ -164,6 +165,13 @@ func TestHandlerDialog(t *testing.T) {
 	}
 	if !strings.Contains(calls[1].text, "Кто будет есть") {
 		t.Errorf("budget edit text = %q", calls[1].text)
+	}
+
+	out.editErr = fmt.Errorf("%w, Bad Request: message is not modified", bot.ErrorBadRequest)
+	h.process(t.Context(), out, callback(42, 10, "done"))
+	calls = out.take()
+	if len(calls) != 2 || calls[1].method != "edit" {
+		t.Fatalf("unchanged edit must not send a copy, calls = %+v", calls)
 	}
 
 	out.editErr = errors.New("message is too old")

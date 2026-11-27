@@ -290,7 +290,6 @@ func (s *Server) batchPage(fams []formState, errs []string) batchView {
 		}
 		for j, m := range members {
 			fv.Members = append(fv.Members, memberView{
-				Index:      j,
 				Number:     j + 1,
 				Sex:        m.Sex,
 				Age:        m.Age,

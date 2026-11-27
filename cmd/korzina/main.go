@@ -155,7 +155,7 @@ func execute(ctx context.Context, opts options) (basket.Result, error) {
 	if err != nil {
 		return basket.Result{}, err
 	}
-	planner, err := data.Planner(nil)
+	planner, err := data.Planner()
 	if err != nil {
 		return basket.Result{}, err
 	}
