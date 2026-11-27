@@ -10,9 +10,7 @@ import (
 	"os/signal"
 
 	"github.com/fee1good/korzina/internal/basket"
-	"github.com/fee1good/korzina/internal/catalog"
-	"github.com/fee1good/korzina/internal/nutrition"
-	"github.com/fee1good/korzina/internal/recipes"
+	"github.com/fee1good/korzina/internal/dataset"
 )
 
 const (
@@ -38,13 +36,10 @@ const (
 )
 
 type options struct {
-	mode      mode
-	req       basket.Request
-	json      bool
-	catalog   string
-	nutrients string
-	norms     string
-	recipes   string
+	mode  mode
+	req   basket.Request
+	json  bool
+	paths dataset.Paths
 }
 
 func main() {
@@ -112,10 +107,11 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	fs.Var(exclude, "exclude", "tag to exclude (fish, meat, dairy, eggs), "+
 		"repeat or separate with commas")
 	fs.BoolVar(&opts.json, "json", false, "print machine-readable json")
-	fs.StringVar(&opts.catalog, "catalog", "data/catalog.json", "catalog path")
-	fs.StringVar(&opts.nutrients, "nutrients", "data/nutrients.csv", "nutrients path")
-	fs.StringVar(&opts.norms, "norms", "data/norms.yaml", "norms path")
-	fs.StringVar(&opts.recipes, "recipes", "data/recipes.yaml", "recipes path")
+	defaults := dataset.DefaultPaths()
+	fs.StringVar(&opts.paths.Catalog, "catalog", defaults.Catalog, "catalog path")
+	fs.StringVar(&opts.paths.Nutrients, "nutrients", defaults.Nutrients, "nutrients path")
+	fs.StringVar(&opts.paths.Norms, "norms", defaults.Norms, "norms path")
+	fs.StringVar(&opts.paths.Recipes, "recipes", defaults.Recipes, "recipes path")
 
 	pins := &countMap{}
 	removed := &idList{}
@@ -155,7 +151,11 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 }
 
 func execute(ctx context.Context, opts options) (basket.Result, error) {
-	planner, err := loadPlanner(ctx, opts)
+	data, err := dataset.Load(ctx, opts.paths)
+	if err != nil {
+		return basket.Result{}, err
+	}
+	planner, err := data.Planner(nil)
 	if err != nil {
 		return basket.Result{}, err
 	}
@@ -163,24 +163,4 @@ func execute(ctx context.Context, opts options) (basket.Result, error) {
 		return planner.Baseline(ctx, opts.req)
 	}
 	return planner.Plan(ctx, opts.req)
-}
-
-func loadPlanner(ctx context.Context, opts options) (*basket.Planner, error) {
-	cat, err := catalog.FileSource{Path: opts.catalog}.Load(ctx)
-	if err != nil {
-		return nil, err
-	}
-	foods, err := nutrition.LoadFoods(opts.nutrients)
-	if err != nil {
-		return nil, err
-	}
-	norms, err := nutrition.LoadNorms(opts.norms)
-	if err != nil {
-		return nil, err
-	}
-	book, err := recipes.Load(opts.recipes)
-	if err != nil {
-		return nil, err
-	}
-	return basket.NewPlanner(cat, foods, norms, book, nil)
 }

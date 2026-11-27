@@ -1,0 +1,174 @@
+{{define "page"}}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="htmx-config" content='{"historyRestoreAsHxRequest":false,"includeIndicatorStyles":false,"responseHandling":[{"code":"204","swap":false},{"code":"...","swap":true}]}'>
+<title>Корзина на неделю</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/">Корзина на неделю</a>
+<p>Меню и список покупок по сертификату, чтобы семье хватило на неделю</p>
+</header>
+<main>
+{{if .Result}}
+{{template "result" .Result}}
+<details class="edit"{{if .FormOpen}} open{{end}}>
+<summary>Изменить сумму или состав семьи</summary>
+{{template "form" .}}
+</details>
+{{else}}
+{{template "form" .}}
+{{end}}
+</main>
+</body>
+</html>
+{{end}}
+
+{{define "errors"}}
+<div class="errors" role="alert">
+<p><strong>Проверьте, пожалуйста:</strong></p>
+<ul>
+{{range .}}<li>{{.}}</li>
+{{end}}
+</ul>
+</div>
+{{end}}
+
+{{define "form"}}
+<form id="plan-form" class="plan-form" action="/plan" method="get" novalidate>
+<button type="submit" class="hidden-submit" tabindex="-1" aria-hidden="true">Собрать корзину</button>
+{{if .Errors}}{{template "errors" .Errors}}{{end}}
+
+<fieldset>
+<legend>Сумма сертификата</legend>
+<label class="field">Сколько рублей можно потратить за неделю
+<input name="budget" type="text" inputmode="decimal" autocomplete="off"
+ placeholder="например, 3000" value="{{.Form.Budget}}">
+</label>
+</fieldset>
+
+<fieldset>
+<legend>Кто в семье</legend>
+{{range .Form.Members}}
+<div class="row member">
+<p class="row-title">Человек {{.Number}}</p>
+<label class="field">Пол
+<select name="sex">
+<option value="f"{{if eq .Sex "f"}} selected{{end}}>женский</option>
+<option value="m"{{if eq .Sex "m"}} selected{{end}}>мужской</option>
+</select>
+</label>
+<label class="field">Возраст, полных лет
+<input name="age" type="text" inputmode="numeric" autocomplete="off" value="{{.Age}}">
+</label>
+<label class="field">Активность (только для взрослых)
+<select name="act">
+{{$act := .Activity}}{{range $.Form.Activities}}<option value="{{.Value}}"{{if eq .Value $act}} selected{{end}}>{{.Name}}</option>
+{{end}}
+</select>
+</label>
+<button type="submit" class="link" formaction="/" name="del" value="{{.Index}}">Убрать человека {{.Number}}</button>
+</div>
+{{end}}
+{{if .Form.CanAdd}}<button type="submit" class="secondary" formaction="/" name="add" value="1">+ Добавить человека</button>{{end}}
+</fieldset>
+
+<fieldset>
+<legend>Не едим</legend>
+<p class="hint">Блюда с этими продуктами не попадут в меню.</p>
+<div class="checks">
+{{range .Form.Tags}}<label class="check"><input type="checkbox" name="no" value="{{.Value}}"{{if .Checked}} checked{{end}}> {{.Name}}</label>
+{{end}}
+</div>
+</fieldset>
+
+<fieldset>
+<legend>Есть дома</legend>
+<p class="hint">Что уже лежит дома, чтобы не покупать лишнего. Можно пропустить.</p>
+{{range .Form.Home}}
+<div class="row home">
+<label class="field">Продукт
+<select name="hcat">
+<option value="">не выбрано</option>
+{{$cat := .Category}}{{range $.Form.Categories}}<option value="{{.Value}}"{{if eq .Value $cat}} selected{{end}}>{{.Name}}</option>
+{{end}}
+</select>
+</label>
+<label class="field">Сколько граммов
+<input name="hg" type="text" inputmode="numeric" autocomplete="off" value="{{.Grams}}">
+</label>
+<button type="submit" class="link" formaction="/" name="delhome" value="{{.Index}}">Убрать продукт {{.Number}}</button>
+</div>
+{{end}}
+<button type="submit" class="secondary" formaction="/" name="addhome" value="1">+ Добавить продукт</button>
+</fieldset>
+
+<button type="submit" class="primary">Собрать корзину</button>
+</form>
+{{end}}
+
+{{define "result"}}
+<section id="result" class="result" aria-live="polite">
+{{if .Errors}}
+{{template "errors" .Errors}}
+{{else}}
+<div class="summary">
+<h2>Итого {{.Total}} из {{.Budget}}</h2>
+<p>Останется {{.Left}}. Цены магазина «{{.Store}}» на {{.PriceDate}}.</p>
+{{if .Shortfalls}}<p class="warn">Не хватает до нормы: {{range $i, $s := .Shortfalls}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
+{{if not .Optimal}}<p class="hint">Расчёт остановлен по времени, возможно, есть вариант чуть лучше.</p>{{end}}
+</div>
+
+<h2>Меню на неделю</h2>
+{{if .Dishes}}
+<ul class="dishes">
+{{range .Dishes}}<li class="dish{{if .Pinned}} pinned{{end}}">
+<div class="dish-text"><span class="dish-name">{{.Name}}</span> <span class="portions">{{.Portions}}</span>{{if .Pinned}} <span class="badge">оставлено</span>{{end}}</div>
+<div class="actions">
+<a class="btn" href="{{.RemoveURL}}" hx-get="{{.RemoveURL}}" hx-target="#result" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#result">Убрать</a>
+{{if .Pinned}}<a class="btn" href="{{.UnpinURL}}" hx-get="{{.UnpinURL}}" hx-target="#result" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#result">Не держать</a>
+{{else}}<a class="btn" href="{{.PinURL}}" hx-get="{{.PinURL}}" hx-target="#result" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#result">Оставить обязательно</a>
+{{end}}
+</div>
+</li>
+{{end}}
+</ul>
+{{else}}
+<p>В меню нет блюд: на эту сумму ничего не получилось собрать.</p>
+{{end}}
+
+<h2>Список покупок</h2>
+{{if .Purchases}}
+<table class="purchases">
+<thead><tr><th scope="col">Товар</th><th scope="col" class="num">Сумма</th></tr></thead>
+<tbody>
+{{range .Purchases}}<tr><td>{{.Name}}<div class="qty">{{.Packs}}&nbsp;шт. × {{.Price}}</div></td><td class="num">{{.Cost}}</td></tr>
+{{end}}
+</tbody>
+<tfoot><tr><th scope="row">Итого</th><td class="num">{{.Total}}</td></tr></tfoot>
+</table>
+{{else}}
+<p>Покупать ничего не нужно.</p>
+{{end}}
+
+<h2>Сколько нормы закрывает меню</h2>
+<p class="hint">Тёмная черта на полосе означает 100% недельной нормы для всей семьи.</p>
+<ul class="coverage">
+{{range .Coverage}}<li class="nutrient{{if .Short}} short{{end}}">
+<div class="nutrient-head"><span>{{.Name}}</span><span class="pct">{{.Percent}}%</span></div>
+<svg class="bar" viewBox="0 0 150 12" preserveAspectRatio="none" role="img" aria-label="{{.Name}}: {{.Percent}}% нормы">
+<rect class="track" width="150" height="12" fill="#e3e5e8"/>
+<rect class="fill" width="{{.Width}}" height="12" fill="{{if .Short}}#b3261e{{else}}#2e7d32{{end}}"/>
+<line class="mark" x1="100" x2="100" y1="0" y2="12" stroke="#1a1a1a" stroke-width="3" vector-effect="non-scaling-stroke"/>
+</svg>
+<div class="nutrient-detail">{{.Amount}} из {{.Norm}}</div>
+</li>
+{{end}}
+</ul>
+{{end}}
+</section>
+{{end}}
