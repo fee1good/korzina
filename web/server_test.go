@@ -93,10 +93,12 @@ func mustContain(t *testing.T, body string, parts ...string) {
 }
 
 type fakePlanner struct {
-	calls atomic.Int32
-	mu    sync.Mutex
-	last  basket.Request
-	plan  func(ctx context.Context, req basket.Request) (basket.Result, error)
+	calls     atomic.Int32
+	baseCalls atomic.Int32
+	mu        sync.Mutex
+	last      basket.Request
+	plan      func(ctx context.Context, req basket.Request) (basket.Result, error)
+	baseline  func(ctx context.Context, req basket.Request) (basket.Result, error)
 }
 
 func (f *fakePlanner) Plan(ctx context.Context, req basket.Request) (basket.Result, error) {
@@ -108,6 +110,14 @@ func (f *fakePlanner) Plan(ctx context.Context, req basket.Request) (basket.Resu
 		return f.plan(ctx, req)
 	}
 	return fakeResult(req), nil
+}
+
+func (f *fakePlanner) Baseline(ctx context.Context, req basket.Request) (basket.Result, error) {
+	f.baseCalls.Add(1)
+	if f.baseline != nil {
+		return f.baseline(ctx, req)
+	}
+	return basket.Result{Budget: req.Budget, Optimal: true, Total: 500}, nil
 }
 
 func (f *fakePlanner) lastRequest() basket.Request {

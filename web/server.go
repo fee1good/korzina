@@ -34,6 +34,7 @@ var errBusy = errors.New("planner is busy")
 
 type Planner interface {
 	Plan(ctx context.Context, req basket.Request) (basket.Result, error)
+	Baseline(ctx context.Context, req basket.Request) (basket.Result, error)
 }
 
 type Config struct {
@@ -146,7 +147,9 @@ func (s *Server) handlePlan(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, r, f, http.StatusBadRequest, msgs, partial)
 		return
 	}
-	res, err := s.plan(r.Context(), req)
+	ctx, cancel := context.WithTimeoutCause(r.Context(), s.timeout, errBusy)
+	defer cancel()
+	res, err := s.solve(ctx, requestKey(req), req, s.planner.Plan)
 	if err != nil {
 		status, msg := s.explain(err, req)
 		if status >= http.StatusInternalServerError {
@@ -156,6 +159,7 @@ func (s *Server) handlePlan(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	view := s.result(f, res)
+	view.Compare = s.compare(ctx, req, res)
 	if partial {
 		s.render(w, r, http.StatusOK, "result", view)
 		return
@@ -179,13 +183,34 @@ func (s *Server) fail(
 	s.render(w, r, status, "page", s.page(f.withDefaults(), nil, msgs))
 }
 
-func (s *Server) plan(ctx context.Context, req basket.Request) (basket.Result, error) {
-	key := requestKey(req)
+func (s *Server) compare(
+	ctx context.Context, req basket.Request, res basket.Result,
+) *compareView {
+	breq := baselineRequest(req)
+	base, err := s.solve(ctx, "baseline|"+requestKey(breq), breq, s.planner.Baseline)
+	if err != nil {
+		s.log.Warn("failed to build baseline basket", "error", err)
+		return nil
+	}
+	return compareBaskets(res, base)
+}
+
+func baselineRequest(req basket.Request) basket.Request {
+	return basket.Request{
+		Budget:  req.Budget,
+		Members: req.Members,
+		Exclude: req.Exclude,
+	}
+}
+
+type solveFunc func(context.Context, basket.Request) (basket.Result, error)
+
+func (s *Server) solve(
+	ctx context.Context, key string, req basket.Request, fn solveFunc,
+) (basket.Result, error) {
 	if res, ok := s.cache.get(key); ok {
 		return res, nil
 	}
-	ctx, cancel := context.WithTimeoutCause(ctx, s.timeout, errBusy)
-	defer cancel()
 	select {
 	case s.slots <- struct{}{}:
 	case <-ctx.Done():
@@ -193,7 +218,7 @@ func (s *Server) plan(ctx context.Context, req basket.Request) (basket.Result, e
 	}
 	defer func() { <-s.slots }()
 
-	res, err := s.planner.Plan(ctx, req)
+	res, err := fn(ctx, req)
 	if err != nil {
 		if ctx.Err() != nil {
 			return basket.Result{}, context.Cause(ctx)

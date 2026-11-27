@@ -8,22 +8,23 @@ import (
 type nutrientLabel struct {
 	name string
 	unit string
+	gen  string
 }
 
 var nutrientLabels = [nutrition.NumNutrients]nutrientLabel{
-	nutrition.Kcal:    {"Энергия", "ккал"},
-	nutrition.Protein: {"Белки", "г"},
-	nutrition.Fat:     {"Жиры", "г"},
-	nutrition.Carbs:   {"Углеводы", "г"},
-	nutrition.Fiber:   {"Пищевые волокна", "г"},
-	nutrition.VitC:    {"Витамин C", "мг"},
-	nutrition.VitA:    {"Витамин A", "мкг"},
-	nutrition.B1:      {"Витамин B1", "мг"},
-	nutrition.B2:      {"Витамин B2", "мг"},
-	nutrition.Folate:  {"Фолаты", "мкг"},
-	nutrition.Ca:      {"Кальций", "мг"},
-	nutrition.Fe:      {"Железо", "мг"},
-	nutrition.Mg:      {"Магний", "мг"},
+	nutrition.Kcal:    {"Энергия", "ккал", "энергии"},
+	nutrition.Protein: {"Белки", "г", "белка"},
+	nutrition.Fat:     {"Жиры", "г", "жиров"},
+	nutrition.Carbs:   {"Углеводы", "г", "углеводов"},
+	nutrition.Fiber:   {"Пищевые волокна", "г", "пищевых волокон"},
+	nutrition.VitC:    {"Витамин C", "мг", "витамина C"},
+	nutrition.VitA:    {"Витамин A", "мкг", "витамина A"},
+	nutrition.B1:      {"Витамин B1", "мг", "витамина B1"},
+	nutrition.B2:      {"Витамин B2", "мг", "витамина B2"},
+	nutrition.Folate:  {"Фолаты", "мкг", "фолатов"},
+	nutrition.Ca:      {"Кальций", "мг", "кальция"},
+	nutrition.Fe:      {"Железо", "мг", "железа"},
+	nutrition.Mg:      {"Магний", "мг", "магния"},
 }
 
 type tagLabel struct {

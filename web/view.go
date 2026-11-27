@@ -94,6 +94,7 @@ type resultView struct {
 	Optimal    bool
 	Store      string
 	PriceDate  string
+	Compare    *compareView
 }
 
 func categoryOptions(cats map[string]bool) []option {

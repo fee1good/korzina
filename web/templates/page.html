@@ -169,6 +169,39 @@
 </li>
 {{end}}
 </ul>
+{{with .Compare}}{{template "compare" .}}{{end}}
 {{end}}
+</section>
+{{end}}
+
+{{define "bar"}}<svg class="bar" viewBox="0 0 150 12" preserveAspectRatio="none" role="img" aria-label="{{.Label}}: {{.Percent}}% нормы">
+<rect class="track" width="150" height="12" fill="#e3e5e8"/>
+<rect class="fill" width="{{.Width}}" height="12" fill="{{.Color}}"/>
+<line class="mark" x1="100" x2="100" y1="0" y2="12" stroke="#1a1a1a" stroke-width="3" vector-effect="non-scaling-stroke"/>
+</svg>{{end}}
+
+{{define "compare"}}
+<section class="compare" aria-labelledby="compare-title">
+<h2 id="compare-title">Чем наша корзина лучше обычной</h2>
+<p class="compare-summary">{{.Summary}}</p>
+<p class="hint">Обычная корзина: самые дешёвые крупы, макароны, хлеб, сахар и масло, пока не наберутся калории на неделю. Она стоит {{.BaseTotal}}, наша {{.OurTotal}}, обе из {{.Budget}}.</p>
+<ul class="legend">
+<li><span class="swatch base"></span> Обычная корзина</li>
+<li><span class="swatch ours"></span> Наша корзина</li>
+</ul>
+<ul class="coverage compare-list">
+{{range .Rows}}<li class="nutrient">
+<div class="nutrient-head"><span>{{.Name}}</span></div>
+<div class="pair base">
+<div class="pair-head"><span>обычная</span><span class="pct">{{.Base.Percent}}%</span></div>
+{{template "bar" .Base}}
+</div>
+<div class="pair ours{{if .Ours.Short}} short{{end}}">
+<div class="pair-head"><span>наша</span><span class="pct">{{.Ours.Percent}}%</span></div>
+{{template "bar" .Ours}}
+</div>
+</li>
+{{end}}
+</ul>
 </section>
 {{end}}

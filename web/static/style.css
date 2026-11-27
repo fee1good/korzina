@@ -9,6 +9,7 @@
   --ok: #2e7d32;
   --short: #b3261e;
   --track: #e3e5e8;
+  --base: #6b7280;
   --warn-bg: #fdecea;
   font-size: 18px;
 }
@@ -347,4 +348,57 @@ button.link {
 .actions .btn {
   padding: 8px 12px;
   font-size: 0.9rem;
+}
+
+.compare {
+  margin-top: 32px;
+}
+
+.compare-summary {
+  padding: 12px 16px;
+  border-left: 6px solid var(--ok);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.swatch {
+  display: inline-block;
+  width: 18px;
+  height: 12px;
+  border-radius: 2px;
+  vertical-align: middle;
+}
+
+.swatch.base {
+  background: var(--base);
+}
+
+.swatch.ours {
+  background: var(--ok);
+}
+
+.pair {
+  margin-top: 4px;
+}
+
+.pair-head {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.pair.base .bar .fill {
+  fill: var(--base);
 }
