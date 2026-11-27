@@ -93,11 +93,16 @@ func at(s []string, i int) string {
 
 func (f formState) query() string {
 	var b strings.Builder
+	f.writeQuery(&b, "")
+	return b.String()
+}
+
+func (f formState) writeQuery(b *strings.Builder, prefix string) {
 	add := func(key, value string) {
 		if b.Len() > 0 {
 			b.WriteByte('&')
 		}
-		b.WriteString(url.QueryEscape(key))
+		b.WriteString(url.QueryEscape(prefix + key))
 		b.WriteByte('=')
 		b.WriteString(url.QueryEscape(value))
 	}
@@ -125,7 +130,6 @@ func (f formState) query() string {
 	for _, r := range f.Remove {
 		add(keyRemove, r)
 	}
-	return b.String()
 }
 
 func (f formState) edit(q url.Values) formState {

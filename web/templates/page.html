@@ -12,6 +12,7 @@
 <header class="top">
 <a class="brand" href="/">Корзина на неделю</a>
 <p>Меню и список покупок по сертификату, чтобы семье хватило на неделю</p>
+<p><a href="/batch">Собрать корзины сразу для нескольких семей</a></p>
 </header>
 <main>
 {{if .Result}}
@@ -38,6 +39,28 @@
 </div>
 {{end}}
 
+{{define "member"}}
+<div class="row member">
+<p class="row-title">Человек {{.Number}}</p>
+<label class="field">Пол
+<select name="{{.Prefix}}sex">
+<option value="f"{{if eq .Sex "f"}} selected{{end}}>женский</option>
+<option value="m"{{if eq .Sex "m"}} selected{{end}}>мужской</option>
+</select>
+</label>
+<label class="field">Возраст, полных лет
+<input name="{{.Prefix}}age" type="text" inputmode="numeric" autocomplete="off" value="{{.Age}}">
+</label>
+<label class="field">Активность (только для взрослых)
+<select name="{{.Prefix}}act">
+{{$act := .Activity}}{{range .Activities}}<option value="{{.Value}}"{{if eq .Value $act}} selected{{end}}>{{.Name}}</option>
+{{end}}
+</select>
+</label>
+<button type="submit" class="link" formaction="{{.Action}}" name="del" value="{{.DelValue}}">Убрать человека {{.Number}}</button>
+</div>
+{{end}}
+
 {{define "form"}}
 <form id="plan-form" class="plan-form" action="/plan" method="get" novalidate>
 <button type="submit" class="hidden-submit" tabindex="-1" aria-hidden="true">Собрать корзину</button>
@@ -53,27 +76,7 @@
 
 <fieldset>
 <legend>Кто в семье</legend>
-{{range .Form.Members}}
-<div class="row member">
-<p class="row-title">Человек {{.Number}}</p>
-<label class="field">Пол
-<select name="sex">
-<option value="f"{{if eq .Sex "f"}} selected{{end}}>женский</option>
-<option value="m"{{if eq .Sex "m"}} selected{{end}}>мужской</option>
-</select>
-</label>
-<label class="field">Возраст, полных лет
-<input name="age" type="text" inputmode="numeric" autocomplete="off" value="{{.Age}}">
-</label>
-<label class="field">Активность (только для взрослых)
-<select name="act">
-{{$act := .Activity}}{{range $.Form.Activities}}<option value="{{.Value}}"{{if eq .Value $act}} selected{{end}}>{{.Name}}</option>
-{{end}}
-</select>
-</label>
-<button type="submit" class="link" formaction="/" name="del" value="{{.Index}}">Убрать человека {{.Number}}</button>
-</div>
-{{end}}
+{{range .Form.Members}}{{template "member" .}}{{end}}
 {{if .Form.CanAdd}}<button type="submit" class="secondary" formaction="/" name="add" value="1">+ Добавить человека</button>{{end}}
 </fieldset>
 
@@ -121,6 +124,7 @@
 <p>Останется {{.Left}}. Цены магазина «{{.Store}}» на {{.PriceDate}}.</p>
 {{if .Shortfalls}}<p class="warn">Не хватает до нормы: {{range $i, $s := .Shortfalls}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
 {{if not .Optimal}}<p class="hint">Расчёт остановлен по времени, возможно, есть вариант чуть лучше.</p>{{end}}
+<p class="print-link"><a class="btn" href="{{.PrintURL}}">Лист для печати</a></p>
 </div>
 
 <h2>Меню на неделю</h2>

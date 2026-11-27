@@ -20,11 +20,15 @@ type option struct {
 }
 
 type memberView struct {
-	Index    int
-	Number   int
-	Sex      string
-	Age      string
-	Activity string
+	Index      int
+	Number     int
+	Sex        string
+	Age        string
+	Activity   string
+	Prefix     string
+	Action     string
+	DelValue   string
+	Activities []option
 }
 
 type tagView struct {
@@ -95,6 +99,7 @@ type resultView struct {
 	Store      string
 	PriceDate  string
 	Compare    *compareView
+	PrintURL   string
 }
 
 func categoryOptions(cats map[string]bool) []option {
@@ -113,21 +118,19 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 		Budget:     f.Budget,
 		CanAdd:     len(f.Members) < maxMembers,
 		Categories: s.options,
+		Activities: activityOptions(),
+		Tags:       tagViews(f.No),
 	}
 	for i, m := range f.Members {
 		v.Members = append(v.Members, memberView{
-			Index:    i,
-			Number:   i + 1,
-			Sex:      m.Sex,
-			Age:      m.Age,
-			Activity: cmp.Or(m.Activity, "1"),
-		})
-	}
-	for _, t := range tagLabels {
-		v.Tags = append(v.Tags, tagView{
-			Value:   string(t.tag),
-			Name:    t.name,
-			Checked: slices.Contains(f.No, string(t.tag)),
+			Index:      i,
+			Number:     i + 1,
+			Sex:        m.Sex,
+			Age:        m.Age,
+			Activity:   cmp.Or(m.Activity, "1"),
+			Action:     "/",
+			DelValue:   strconv.Itoa(i),
+			Activities: v.Activities,
 		})
 	}
 	for i, h := range f.Home {
@@ -136,12 +139,6 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 			Number:   i + 1,
 			Category: h.Category,
 			Grams:    h.Grams,
-		})
-	}
-	for _, a := range activityLabels {
-		v.Activities = append(v.Activities, option{
-			Value: strconv.Itoa(a.group),
-			Name:  a.name,
 		})
 	}
 	return pageView{
@@ -160,6 +157,7 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 		Optimal:   res.Optimal,
 		Store:     s.store,
 		PriceDate: ruDate(s.priceDate),
+		PrintURL:  "/print?" + f.query(),
 	}
 	pinned := pinnedIDs(f.Pin)
 	for _, d := range res.Dishes {
@@ -196,6 +194,26 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 			strings.ToLower(nutrientLabels[c.Nutrient].name), percent(c), c.Target))
 	}
 	return v
+}
+
+func activityOptions() []option {
+	out := make([]option, 0, len(activityLabels))
+	for _, a := range activityLabels {
+		out = append(out, option{Value: strconv.Itoa(a.group), Name: a.name})
+	}
+	return out
+}
+
+func tagViews(checked []string) []tagView {
+	out := make([]tagView, 0, len(tagLabels))
+	for _, t := range tagLabels {
+		out = append(out, tagView{
+			Value:   string(t.tag),
+			Name:    t.name,
+			Checked: slices.Contains(checked, string(t.tag)),
+		})
+	}
+	return out
 }
 
 func planURL(f formState) string {

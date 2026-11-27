@@ -1,0 +1,43 @@
+{{define "batch"}}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Корзины для нескольких семей</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header class="top">
+<a class="brand" href="/">Корзина на неделю</a>
+<p>Несколько семей сразу: для каждой будет свой лист A4 с покупками и меню</p>
+<p><a href="/">Собрать корзину для одной семьи</a></p>
+</header>
+<main>
+<form class="plan-form" action="/batch/print" method="get" novalidate>
+<button type="submit" class="hidden-submit" tabindex="-1" aria-hidden="true">Распечатать листы</button>
+{{if .Errors}}{{template "errors" .Errors}}{{end}}
+{{range .Families}}
+<fieldset class="family">
+<legend>Семья {{.Number}}</legend>
+<label class="field">Сумма сертификата, рублей
+<input name="{{.Prefix}}budget" type="text" inputmode="decimal" autocomplete="off"
+ placeholder="например, 3000" value="{{.Budget}}">
+</label>
+{{range .Members}}{{template "member" .}}{{end}}
+{{if .CanAdd}}<button type="submit" class="secondary" formaction="/batch" name="add" value="{{.Index}}">+ Добавить человека в семью {{.Number}}</button>{{end}}
+<p class="row-title">Не едим</p>
+<div class="checks">
+{{$p := .Prefix}}{{range .Tags}}<label class="check"><input type="checkbox" name="{{$p}}no" value="{{.Value}}"{{if .Checked}} checked{{end}}> {{.Name}}</label>
+{{end}}
+</div>
+{{if $.CanDelete}}<button type="submit" class="link" formaction="/batch" name="delfam" value="{{.Index}}">Убрать семью {{.Number}}</button>{{end}}
+</fieldset>
+{{end}}
+{{if .CanAdd}}<p><button type="submit" class="secondary" formaction="/batch" name="addfam" value="1">+ Добавить семью</button></p>
+{{else}}<p class="hint">Больше 20 семей за раз добавить нельзя.</p>{{end}}
+<button type="submit" class="primary">Распечатать листы для всех семей</button>
+</form>
+</main>
+</body>
+</html>
+{{end}}

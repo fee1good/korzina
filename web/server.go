@@ -30,7 +30,17 @@ const (
 const contentSecurityPolicy = "default-src 'self'; img-src 'self' data:; " +
 	"object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
-var errBusy = errors.New("planner is busy")
+var (
+	errBusy      = errors.New("planner is busy")
+	errBatchSlow = errors.New("batch took too long")
+)
+
+func BatchTimeout(timeout time.Duration) time.Duration {
+	if timeout <= 0 {
+		timeout = DefaultTimeout
+	}
+	return 3 * timeout
+}
 
 type Planner interface {
 	Plan(ctx context.Context, req basket.Request) (basket.Result, error)
@@ -55,6 +65,7 @@ type Server struct {
 	priceDate  string
 	store      string
 	timeout    time.Duration
+	batchLimit time.Duration
 	slots      chan struct{}
 	cache      *resultCache
 	tmpl       *template.Template
@@ -94,6 +105,7 @@ func New(cfg Config) (*Server, error) {
 	if s.timeout <= 0 {
 		s.timeout = DefaultTimeout
 	}
+	s.batchLimit = BatchTimeout(s.timeout)
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)
 	}
@@ -111,6 +123,9 @@ func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("GET /plan", s.handlePlan)
+	mux.HandleFunc("GET /print", s.handlePrint)
+	mux.HandleFunc("GET /batch", s.handleBatch)
+	mux.HandleFunc("GET /batch/print", s.handleBatchPrint)
 	mux.HandleFunc("GET /healthz", s.handleHealth)
 	mux.Handle("GET /static/", s.static)
 	return secureHeaders(mux)
@@ -151,10 +166,7 @@ func (s *Server) handlePlan(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	res, err := s.solve(ctx, requestKey(req), req, s.planner.Plan)
 	if err != nil {
-		status, msg := s.explain(err, req)
-		if status >= http.StatusInternalServerError {
-			s.log.Error("failed to plan basket", "error", err)
-		}
+		status, msg := s.failure(err, req)
 		s.fail(w, r, f, status, []string{msg}, partial)
 		return
 	}
@@ -229,8 +241,28 @@ func (s *Server) solve(
 	return res, nil
 }
 
+func (s *Server) plan(
+	parent context.Context, req basket.Request,
+) (basket.Result, error) {
+	ctx, cancel := context.WithTimeoutCause(parent, s.timeout, errBusy)
+	defer cancel()
+	return s.solve(ctx, requestKey(req), req, s.planner.Plan)
+}
+
+func (s *Server) failure(err error, req basket.Request) (int, string) {
+	status, msg := s.explain(err, req)
+	if status >= http.StatusInternalServerError {
+		s.log.Error("failed to plan basket", "error", err)
+	}
+	return status, msg
+}
+
 func (s *Server) explain(err error, req basket.Request) (int, string) {
 	switch {
+	case errors.Is(err, errBatchSlow):
+		return http.StatusServiceUnavailable,
+			"Не успели посчитать все семьи. Разделите список на две части " +
+				"и распечатайте их по очереди."
 	case errors.Is(err, errBusy):
 		return http.StatusServiceUnavailable,
 			"Сервер сейчас занят. Попробуйте ещё раз через минуту."

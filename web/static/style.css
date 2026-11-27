@@ -402,3 +402,11 @@ button.link {
 .pair.base .bar .fill {
   fill: var(--base);
 }
+
+.summary .print-link {
+  margin-top: 12px;
+}
+
+.family legend {
+  font-size: 1.25rem;
+}

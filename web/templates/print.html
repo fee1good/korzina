@@ -1,0 +1,58 @@
+{{define "print"}}<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}}</title>
+<link rel="stylesheet" href="/static/print.css">
+<script src="/static/print.js" defer></script>
+</head>
+<body>
+<div class="toolbar">
+<button type="button" id="print-button" hidden>Распечатать</button>
+<a href="{{.BackURL}}">{{.BackName}}</a>
+<p>Чтобы распечатать, нажмите Ctrl+P (на Mac: Cmd+P).</p>
+</div>
+{{range .Sheets}}{{template "sheet" .}}{{end}}
+</body>
+</html>
+{{end}}
+
+{{define "sheet"}}
+<article class="sheet">
+<header class="sheet-head">
+<h1>Корзина на неделю{{if .Number}}, семья {{.Number}}{{end}}</h1>
+<p class="family">Кто в семье: {{.Family}}</p>
+<p class="sheet-total">Итого {{.Total}} из {{.Budget}}, останется {{.Left}}</p>
+<p class="meta">Цены магазина «{{.Store}}» на {{.PriceDate}}. В магазине цены могут немного отличаться.</p>
+</header>
+
+<section>
+<h2>Список покупок</h2>
+{{if .Purchases}}
+<ul class="shopping">
+{{range .Purchases}}<li><span class="box" aria-hidden="true"></span><span class="item">{{.Name}} <span class="qty">{{.Packs}}&nbsp;шт. × {{.Price}} = {{.Cost}}</span></span></li>
+{{end}}
+</ul>
+<p class="sum">Итого: {{.Total}}</p>
+{{else}}
+<p>Покупать ничего не нужно.</p>
+{{end}}
+</section>
+
+<section>
+<h2>Меню на неделю</h2>
+{{if .Menu}}
+<ol class="menu">
+{{range .Menu}}<li class="dish"><p class="dish-head"><strong>{{.Name}}</strong>, {{.Portions}}</p>
+{{if .Ingredients}}<p class="recipe">{{.Cookware}}. На 1 порцию: {{.Ingredients}}.</p>{{end}}
+</li>
+{{end}}
+</ol>
+{{else}}
+<p>В меню нет блюд.</p>
+{{end}}
+</section>
+{{if .Shortfalls}}<p class="note">Не хватает до нормы: {{range $i, $s := .Shortfalls}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
+</article>
+{{end}}

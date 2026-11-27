@@ -99,7 +99,7 @@ func run(ctx context.Context, args []string, stderr io.Writer, log *slog.Logger)
 		Handler:           srv.Handler(),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
-		WriteTimeout:      opts.timeout + 30*time.Second,
+		WriteTimeout:      web.BatchTimeout(opts.timeout) + 30*time.Second,
 		IdleTimeout:       2 * time.Minute,
 	}
 	errc := make(chan error, 1)
