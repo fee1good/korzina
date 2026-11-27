@@ -35,8 +35,8 @@ func loadAll(t *testing.T) ([]Recipe, nutrition.Foods, catalog.Catalog) {
 
 func TestRecipeBookSize(t *testing.T) {
 	rs, _, _ := loadAll(t)
-	if n := len(rs); n < 30 || n > 40 {
-		t.Fatalf("recipes = %d, want 30-40", n)
+	if n := len(rs); n < 30 || n > 50 {
+		t.Fatalf("recipes = %d, want 30-50", n)
 	}
 }
 

@@ -19,7 +19,6 @@ import (
 const moneyTol = 1e-6
 
 func TestPlanFitsBudget(t *testing.T) {
-	t.Parallel()
 	p := loadPlanner(t)
 	res, err := p.Plan(t.Context(), Request{Budget: 3000, Members: family()})
 	if err != nil {
@@ -46,6 +45,33 @@ func TestPlanFitsBudget(t *testing.T) {
 	}
 	if len(res.Coverage) != int(nutrition.NumNutrients) {
 		t.Errorf("coverage has %d nutrients, want %d", len(res.Coverage), nutrition.NumNutrients)
+	}
+}
+
+func TestPlanCalcium(t *testing.T) {
+	five := append(family(),
+		nutrition.Member{Sex: nutrition.Male, Age: 35},
+		nutrition.Member{Sex: nutrition.Female, Age: 14},
+	)
+	tests := []struct {
+		name    string
+		budget  float64
+		members []nutrition.Member
+	}{
+		{"three people 3000", 3000, family()},
+		{"five people 6000", 6000, five},
+	}
+	p := loadPlanner(t)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := p.Plan(t.Context(), Request{Budget: tt.budget, Members: tt.members})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if ca := res.Coverage[nutrition.Ca]; ca.Percent < 90 {
+				t.Errorf("calcium coverage %.1f%%, want at least 90%%", ca.Percent)
+			}
+		})
 	}
 }
 
@@ -132,7 +158,6 @@ func TestPlanTinyBudgetShowsShortfall(t *testing.T) {
 }
 
 func TestPlanNotWorseThanBaseline(t *testing.T) {
-	t.Parallel()
 	p := loadPlanner(t)
 	req := Request{Budget: 3000, Members: family()}
 	plan, err := p.Plan(t.Context(), req)

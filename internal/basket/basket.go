@@ -31,6 +31,7 @@ const (
 	costWeight    = 1e-3
 	kcalWeight    = 10
 	proteinWeight = 3
+	calciumWeight = 2
 	otherWeight   = 1
 
 	solveTimeLimit  = 1800 * time.Millisecond
@@ -506,6 +507,8 @@ func weight(n nutrition.Nutrient) float64 {
 		return kcalWeight
 	case nutrition.Protein:
 		return proteinWeight
+	case nutrition.Ca:
+		return calciumWeight
 	default:
 		return otherWeight
 	}

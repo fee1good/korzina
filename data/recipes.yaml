@@ -108,6 +108,51 @@ recipes:
       tea: 2
       sugar: 10
 
+  - id: omelette_cheese
+    name: Омлет с сыром и батоном
+    cookware: pan
+    tags: [eggs, dairy]
+    ingredients:
+      eggs: 110
+      milk: 100
+      cheese: 30
+      sunflower_oil: 5
+      loaf: 40
+      salt: 1
+
+  - id: kefir_oats
+    name: Кефир с овсяными хлопьями
+    cookware: none
+    tags: [dairy]
+    ingredients:
+      kefir: 400
+      oat_flakes: 50
+      sugar: 10
+
+  - id: milk_pancakes
+    name: Блины на молоке
+    cookware: pan
+    tags: [dairy, eggs]
+    ingredients:
+      milk: 250
+      flour: 80
+      eggs: 30
+      sugar: 10
+      sunflower_oil: 10
+      salt: 1
+
+  - id: cabbage_milk_stew
+    name: Капуста, тушённая в молоке, с ржаным хлебом
+    cookware: pot
+    tags: [dairy]
+    ingredients:
+      cabbage: 300
+      milk: 250
+      onion: 30
+      sunflower_oil: 10
+      bread_rye: 40
+      salt: 2
+
   - id: kefir_rye_apple
     name: Кефир с ржаным хлебом и яблоком
     cookware: none

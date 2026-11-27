@@ -1,22 +1,12 @@
 {
   "mode": "plan",
   "budget_rub": 3000,
-  "total_rub": 2987.31,
+  "total_rub": 2999.66,
   "optimal": true,
   "dishes": [
     {
       "id": "buckwheat_liver",
       "name": "Гречка с куриной печенью в сметане",
-      "portions": 12
-    },
-    {
-      "id": "chicken_pilaf",
-      "name": "Плов с курицей",
-      "portions": 12
-    },
-    {
-      "id": "fried_potato_egg",
-      "name": "Жареная картошка с луком и яйцом",
       "portions": 12
     },
     {
@@ -30,12 +20,41 @@
       "portions": 12
     },
     {
+      "id": "fried_potato_egg",
+      "name": "Жареная картошка с луком и яйцом",
+      "portions": 10
+    },
+    {
       "id": "bean_stew",
       "name": "Лобио из красной фасоли",
       "portions": 8
+    },
+    {
+      "id": "chicken_pilaf",
+      "name": "Плов с курицей",
+      "portions": 6
+    },
+    {
+      "id": "kefir_rye_apple",
+      "name": "Кефир с ржаным хлебом и яблоком",
+      "portions": 6
+    },
+    {
+      "id": "vinaigrette",
+      "name": "Винегрет с ржаным хлебом",
+      "portions": 4
     }
   ],
   "purchases": [
+    {
+      "item_id": "65a740a6-5f72-5f01-b780-a154c6b8286a",
+      "name": "Яблоки Красная цена фасованные, Цена за 1 кг",
+      "category": "apple",
+      "packs": 1,
+      "grams": 1000,
+      "price_rub": 129.99,
+      "cost_rub": 129.99
+    },
     {
       "item_id": "31cf6b7e-8058-5fec-a49e-a78165692654",
       "name": "Фасоль Красная цена белая натуральная 360г, 360 г",
@@ -46,13 +65,22 @@
       "cost_rub": 162.62
     },
     {
+      "item_id": "6bd5d601-1ce3-554b-9cf9-bbf64eb6ccc5",
+      "name": "Свекла на подложке 600г, 600 мл",
+      "category": "beet",
+      "packs": 1,
+      "grams": 600,
+      "price_rub": 37.56,
+      "cost_rub": 37.56
+    },
+    {
       "item_id": "9af0e37a-9898-5482-9797-8fcc1638a925",
       "name": "Хлеб Кировхлеб Ржаной 600г, 600 г",
       "category": "bread_rye",
-      "packs": 2,
-      "grams": 1200,
+      "packs": 3,
+      "grams": 1800,
       "price_rub": 49.99,
-      "cost_rub": 99.98
+      "cost_rub": 149.97
     },
     {
       "item_id": "515e631a-a079-5ae8-abb8-b787c3d204ab",
@@ -76,10 +104,10 @@
       "item_id": "1d7a37d7-34a2-5bf1-83af-115c997fd258",
       "name": "Окорочок Рестория Особый цыпленка-бройлера, 1 кг",
       "category": "chicken_legs",
-      "packs": 2,
-      "grams": 2000,
+      "packs": 1,
+      "grams": 1000,
       "price_rub": 239.99,
-      "cost_rub": 479.98
+      "cost_rub": 239.99
     },
     {
       "item_id": "54060c70-d713-5666-bbd1-61a0126f2218",
@@ -103,10 +131,10 @@
       "item_id": "c0cf2a99-5969-5c5e-80ec-81b66df84006",
       "name": "Яйцо куриное Экоптица Липецкое С2 10шт., 10 шт",
       "category": "eggs",
-      "packs": 2,
-      "grams": 1100,
+      "packs": 1,
+      "grams": 550,
       "price_rub": 94.49,
-      "cost_rub": 188.98
+      "cost_rub": 94.49
     },
     {
       "item_id": "caebfaf5-8af4-5021-befa-d47e7ed4a876",
@@ -116,6 +144,24 @@
       "grams": 200,
       "price_rub": 46.81,
       "cost_rub": 93.62
+    },
+    {
+      "item_id": "eff8a092-1ac3-5076-a3e4-d165e04a7241",
+      "name": "Горошек зелёный, из мозговых сортов, Кубаночка, 370 г",
+      "category": "green_peas",
+      "packs": 1,
+      "grams": 370,
+      "price_rub": 84.99,
+      "cost_rub": 84.99
+    },
+    {
+      "item_id": "fb937a87-c2de-5119-bac5-11d062b59d27",
+      "name": "Кефир РМЗ 3.2% БЗМЖ 500мл, 500 мл",
+      "category": "kefir",
+      "packs": 3,
+      "grams": 1500,
+      "price_rub": 40.99,
+      "cost_rub": 122.97
     },
     {
       "item_id": "2d46d983-15ed-536d-a6e6-0a005becfadf",
@@ -139,10 +185,10 @@
       "item_id": "025819cc-4b91-5257-b97c-780f386a0f59",
       "name": "Лук репчатый 400г, 400 г",
       "category": "onion",
-      "packs": 7,
-      "grams": 2800,
+      "packs": 6,
+      "grams": 2400,
       "price_rub": 27.48,
-      "cost_rub": 192.36
+      "cost_rub": 164.88
     },
     {
       "item_id": "bf333450-e92f-574e-85f3-0db21b4ad52d",
@@ -166,10 +212,10 @@
       "item_id": "061d5957-5e83-51f4-a99c-f78056d66c31",
       "name": "Рис круглозернистый шлифованный 900г, 900 г",
       "category": "rice",
-      "packs": 2,
-      "grams": 1800,
+      "packs": 1,
+      "grams": 900,
       "price_rub": 51.19,
-      "cost_rub": 102.38
+      "cost_rub": 51.19
     },
     {
       "item_id": "68ab9859-e5f3-5315-b692-da8a253d7221",
@@ -211,105 +257,105 @@
   "coverage": [
     {
       "nutrient": "kcal",
-      "amount": 36607.68,
+      "amount": 35654.55,
       "norm": 39900,
-      "percent": 91.7,
+      "percent": 89.4,
       "target_percent": 90,
-      "short": false
+      "short": true
     },
     {
       "nutrient": "protein_g",
-      "amount": 1521.08,
+      "amount": 1471.05,
       "norm": 1260,
-      "percent": 120.7,
+      "percent": 116.8,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "fat_g",
-      "amount": 1273.91,
+      "amount": 1152.97,
       "norm": 1330,
-      "percent": 95.8,
+      "percent": 86.7,
       "target_percent": 100,
       "short": true
     },
     {
       "nutrient": "carbs_g",
-      "amount": 4915.37,
+      "amount": 5041.4,
       "norm": 5726,
-      "percent": 85.8,
+      "percent": 88,
       "target_percent": 100,
       "short": true
     },
     {
       "nutrient": "fiber_g",
-      "amount": 740.07,
+      "amount": 812.39,
       "norm": 336,
-      "percent": 220.3,
+      "percent": 241.8,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "vit_c_mg",
-      "amount": 1483.68,
+      "amount": 1505.28,
       "norm": 1470,
-      "percent": 100.9,
+      "percent": 102.4,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "vit_a_ug",
-      "amount": 62128.48,
+      "amount": 61439.16,
       "norm": 14000,
-      "percent": 443.8,
+      "percent": 438.9,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "b1_mg",
-      "amount": 33.86,
+      "amount": 34.99,
       "norm": 24.5,
-      "percent": 138.2,
+      "percent": 142.8,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "b2_mg",
-      "amount": 43.02,
+      "amount": 44.7,
       "norm": 28,
-      "percent": 153.7,
+      "percent": 159.6,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "folate_ug",
-      "amount": 17619.23,
+      "amount": 18262.9,
       "norm": 5600,
-      "percent": 314.6,
+      "percent": 326.1,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "ca_mg",
-      "amount": 4284.36,
+      "amount": 5977.71,
       "norm": 21000,
-      "percent": 20.4,
+      "percent": 28.5,
       "target_percent": 100,
       "short": true
     },
     {
       "nutrient": "fe_mg",
-      "amount": 392.43,
+      "amount": 397.96,
       "norm": 280,
-      "percent": 140.2,
+      "percent": 142.1,
       "target_percent": 100,
       "short": false
     },
     {
       "nutrient": "mg_mg",
-      "amount": 6758.48,
+      "amount": 7038.02,
       "norm": 6090,
-      "percent": 111,
+      "percent": 115.6,
       "target_percent": 100,
       "short": false
     }
