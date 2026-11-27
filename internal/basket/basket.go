@@ -568,6 +568,12 @@ func (p *Planner) run(
 	if err := ctx.Err(); err != nil {
 		return highs.Solution{}, err
 	}
+	if deadline, ok := ctx.Deadline(); ok {
+		left := max(time.Until(deadline), time.Millisecond)
+		if opts.TimeLimit == 0 || left < opts.TimeLimit {
+			opts.TimeLimit = left
+		}
+	}
 	prob := m.problem()
 	prob.Start = start
 	prob.Options = opts

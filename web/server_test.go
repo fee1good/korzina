@@ -227,13 +227,17 @@ func TestPlanValid(t *testing.T) {
 func TestPlanFragment(t *testing.T) {
 	fake := &fakePlanner{}
 	ts := newTestServer(t, Config{Planner: fake})
-	code, body, h := get(t, ts, "/plan?budget=3000&"+family, true)
+	code, body, h := get(t, ts,
+		"/plan?budget=3000&pin=pea_soup:7&remove=oatmeal_milk_apple&"+family, true)
 	if code != http.StatusOK {
 		t.Fatalf("GET /plan fragment = %d, want 200", code)
 	}
-	if strings.Contains(body, "<html") || strings.Contains(body, "<form") {
-		t.Error("fragment must not contain the page or the form")
+	if strings.Contains(body, "<html") {
+		t.Error("fragment must not contain the page")
 	}
+	mustContain(t, body, `id="plan-form"`, `hx-swap-oob="true"`,
+		`name="pin" value="pea_soup:7" checked`,
+		`name="remove" value="oatmeal_milk_apple" checked`)
 	mustContain(t, body, `<section id="result"`, "Гороховый суп", "7 порций")
 	if !strings.Contains(h.Get("Vary"), "HX-Request") {
 		t.Errorf("Vary = %q, want HX-Request", h.Get("Vary"))
@@ -278,14 +282,20 @@ func TestPlanInvalid(t *testing.T) {
 
 func TestPlanInvalidFragment(t *testing.T) {
 	ts := newTestServer(t, Config{Planner: &fakePlanner{}})
-	code, body, _ := get(t, ts, "/plan?budget=0&"+family, true)
+	code, body, _ := get(t, ts, "/plan?budget=0&pin=pea_soup:7&"+family, true)
 	if code != http.StatusBadRequest {
 		t.Fatalf("status = %d, want 400", code)
 	}
-	if strings.Contains(body, "<form") {
-		t.Error("fragment error must not contain the form")
+	if strings.Contains(body, "<html") {
+		t.Error("fragment error must not contain the page")
 	}
-	mustContain(t, body, `<section id="result"`, "больше нуля")
+	mustContain(t, body, `<section id="result"`, "больше нуля",
+		`id="plan-form"`, `hx-swap-oob="true"`,
+		`name="pin" value="pea_soup:7" checked`)
+	form := body[strings.Index(body, `id="plan-form"`):]
+	if strings.Contains(form, `class="errors"`) {
+		t.Error("errors must be shown once, in the result, not in the form")
+	}
 }
 
 func TestPlanPinnedTooMuch(t *testing.T) {

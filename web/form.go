@@ -17,11 +17,14 @@ import (
 )
 
 const (
-	maxMembers = 20
-	maxBudget  = 100000
-	maxAge     = 120
-	maxGrams   = 100000
-	adultAge   = 18
+	maxMembers    = 20
+	maxHome       = 50
+	maxListValues = 100
+	maxValueLen   = 64
+	maxBudget     = 100000
+	maxAge        = 120
+	maxGrams      = 100000
+	adultAge      = 18
 )
 
 const (
@@ -62,24 +65,24 @@ type formState struct {
 
 func readForm(q url.Values) formState {
 	f := formState{
-		Budget: strings.TrimSpace(q.Get(keyBudget)),
-		No:     q[keyNo],
-		Pin:    q[keyPin],
-		Remove: q[keyRemove],
+		Budget: clip(q.Get(keyBudget)),
+		No:     unique(q[keyNo], maxListValues),
+		Pin:    unique(q[keyPin], maxListValues),
+		Remove: unique(q[keyRemove], maxListValues),
 	}
 	sexes, ages, acts := q[keySex], q[keyAge], q[keyActivity]
-	for i := range max(len(sexes), len(ages), len(acts)) {
+	for i := range min(max(len(sexes), len(ages), len(acts)), maxMembers+1) {
 		f.Members = append(f.Members, memberRow{
-			Sex:      strings.TrimSpace(at(sexes, i)),
-			Age:      strings.TrimSpace(at(ages, i)),
-			Activity: strings.TrimSpace(at(acts, i)),
+			Sex:      clip(at(sexes, i)),
+			Age:      clip(at(ages, i)),
+			Activity: clip(at(acts, i)),
 		})
 	}
 	cats, grams := q[keyHomeCat], q[keyHomeG]
-	for i := range max(len(cats), len(grams)) {
+	for i := range min(max(len(cats), len(grams)), maxHome) {
 		f.Home = append(f.Home, homeRow{
-			Category: strings.TrimSpace(at(cats, i)),
-			Grams:    strings.TrimSpace(at(grams, i)),
+			Category: clip(at(cats, i)),
+			Grams:    clip(at(grams, i)),
 		})
 	}
 	return f
@@ -90,6 +93,27 @@ func at(s []string, i int) string {
 		return s[i]
 	}
 	return ""
+}
+
+func clip(s string) string {
+	s = strings.TrimSpace(s)
+	if len(s) <= maxValueLen {
+		return s
+	}
+	return strings.ToValidUTF8(s[:maxValueLen], "")
+}
+
+func unique(vals []string, limit int) []string {
+	var out []string
+	for _, v := range vals {
+		if len(out) == limit {
+			break
+		}
+		if v = clip(v); v != "" && !slices.Contains(out, v) {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func (f formState) query() string {
@@ -140,7 +164,7 @@ func (f formState) edit(q url.Values) formState {
 	if i, err := strconv.Atoi(q.Get(keyDel)); err == nil && i >= 0 && i < len(f.Members) {
 		f.Members = slices.Delete(slices.Clone(f.Members), i, i+1)
 	}
-	if q.Get(keyAddHome) != "" {
+	if q.Get(keyAddHome) != "" && len(f.Home) < maxHome {
 		f.Home = append(slices.Clone(f.Home), homeRow{})
 	}
 	if i, err := strconv.Atoi(q.Get(keyDelHome)); err == nil && i >= 0 && i < len(f.Home) {

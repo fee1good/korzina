@@ -2,7 +2,11 @@ package web
 
 import (
 	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/fee1good/korzina/internal/basket"
 	"github.com/fee1good/korzina/internal/nutrition"
@@ -84,4 +88,87 @@ func TestSecurityHeaders(t *testing.T) {
 			t.Errorf("%s: Referrer-Policy = %q", path, got)
 		}
 	}
+}
+
+func TestReadFormBoundsRepeatedValues(t *testing.T) {
+	q := url.Values{}
+	for range 5000 {
+		q.Add(keySex, "f")
+		q.Add(keyAge, "30")
+		q.Add(keyHomeCat, "rice")
+		q.Add(keyHomeG, "1")
+		q.Add(keyNo, "fish")
+		q.Add(keyPin, "pea_soup:2")
+		q.Add(keyRemove, "oatmeal")
+	}
+	for i := range 5000 {
+		q.Add(keyRemove, "dish_"+strconv.Itoa(i))
+	}
+	q.Set(keyBudget, strings.Repeat("9", 10000))
+
+	f := readForm(q)
+	if len(f.Members) != maxMembers+1 {
+		t.Errorf("members = %d, want %d", len(f.Members), maxMembers+1)
+	}
+	if len(f.Home) != maxHome {
+		t.Errorf("home rows = %d, want %d", len(f.Home), maxHome)
+	}
+	if len(f.No) != 1 || len(f.Pin) != 1 {
+		t.Errorf("no = %v, pin = %v, want one value each", f.No, f.Pin)
+	}
+	if len(f.Remove) != maxListValues {
+		t.Errorf("remove = %d values, want %d", len(f.Remove), maxListValues)
+	}
+	if len(f.Budget) != maxValueLen {
+		t.Errorf("budget length = %d, want %d", len(f.Budget), maxValueLen)
+	}
+}
+
+func TestClipKeepsValidUTF8(t *testing.T) {
+	got := clip(strings.Repeat("я", maxValueLen))
+	if !utf8.ValidString(got) || len(got) > maxValueLen {
+		t.Errorf("clip = %q (%d bytes)", got, len(got))
+	}
+}
+
+func TestPlanRejectsTooManyMembersCheaply(t *testing.T) {
+	fake := &fakePlanner{}
+	ts := newTestServer(t, Config{Planner: fake})
+	path := "/plan?budget=3000" + strings.Repeat("&sex=f&age=30&act=1", 3000)
+	code, body, _ := get(t, ts, path, false)
+	if code != http.StatusBadRequest {
+		t.Fatalf("GET /plan = %d, want 400", code)
+	}
+	mustContain(t, body, "не больше 20 человек")
+	if n := strings.Count(body, `name="age"`); n != maxMembers+1 {
+		t.Errorf("rendered member rows = %d, want %d", n, maxMembers+1)
+	}
+	if fake.calls.Load() != 0 {
+		t.Errorf("planner calls = %d, want 0", fake.calls.Load())
+	}
+}
+
+func TestResultFormKeepsPinnedAndRemoved(t *testing.T) {
+	ts := newTestServer(t, Config{Planner: &fakePlanner{}})
+	code, body, _ := get(t, ts,
+		"/plan?budget=3000&pin=pea_soup:7&remove=oatmeal_milk_apple&"+family, false)
+	if code != http.StatusOK {
+		t.Fatalf("GET /plan = %d\n%s", code, body)
+	}
+	form := body[strings.Index(body, `id="plan-form"`):]
+	mustContain(t, form,
+		`name="pin" value="pea_soup:7" checked`,
+		`name="remove" value="oatmeal_milk_apple" checked`)
+}
+
+func TestIndexKeepsPinnedAndRemovedWhileEditing(t *testing.T) {
+	ts := newTestServer(t, Config{Planner: &fakePlanner{}})
+	code, body, _ := get(t, ts,
+		"/?add=1&budget=3000&pin=pea_soup:7&remove=oatmeal_milk_apple&"+family, false)
+	if code != http.StatusOK {
+		t.Fatalf("GET / = %d\n%s", code, body)
+	}
+	mustContain(t, body,
+		`name="pin" value="pea_soup:7" checked`,
+		`name="remove" value="oatmeal_milk_apple" checked`)
 }

@@ -173,7 +173,7 @@ func (s *Server) handlePlan(w http.ResponseWriter, r *http.Request) {
 	view := s.result(f, res)
 	view.Compare = s.compare(ctx, req, res)
 	if partial {
-		s.render(w, r, http.StatusOK, "result", view)
+		s.renderFragment(w, r, http.StatusOK, f, view)
 		return
 	}
 	s.render(w, r, http.StatusOK, "page", s.page(f, view, nil))
@@ -189,10 +189,19 @@ func (s *Server) fail(
 	status int, msgs []string, partial bool,
 ) {
 	if partial {
-		s.render(w, r, status, "result", &resultView{Errors: msgs})
+		s.renderFragment(w, r, status, f.withDefaults(), &resultView{Errors: msgs})
 		return
 	}
 	s.render(w, r, status, "page", s.page(f.withDefaults(), nil, msgs))
+}
+
+func (s *Server) renderFragment(
+	w http.ResponseWriter, r *http.Request, status int,
+	f formState, res *resultView,
+) {
+	v := s.page(f, res, nil)
+	v.OOB = true
+	s.render(w, r, status, "fragment", v)
 }
 
 func (s *Server) compare(

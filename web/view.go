@@ -50,14 +50,18 @@ type formView struct {
 	CanAdd     bool
 	Tags       []tagView
 	Home       []homeView
+	CanAddHome bool
 	Categories []option
 	Activities []option
+	Pinned     []option
+	Removed    []option
 }
 
 type pageView struct {
 	Form   formView
 	Result *resultView
 	Errors []string
+	OOB    bool
 }
 
 type dishView struct {
@@ -114,9 +118,15 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 	v := formView{
 		Budget:     f.Budget,
 		CanAdd:     len(f.Members) < maxMembers,
+		CanAddHome: len(f.Home) < maxHome,
 		Categories: s.options,
 		Activities: activityOptions(),
 		Tags:       tagViews(f.No),
+		Removed:    s.dishOptions(f.Remove),
+	}
+	for _, p := range f.Pin {
+		id, _, _ := strings.Cut(p, ":")
+		v.Pinned = append(v.Pinned, option{Value: p, Name: s.dishName(id)})
 	}
 	for i, m := range f.Members {
 		v.Members = append(v.Members, memberView{
@@ -207,6 +217,21 @@ func tagViews(checked []string) []tagView {
 		})
 	}
 	return out
+}
+
+func (s *Server) dishOptions(ids []string) []option {
+	var out []option
+	for _, id := range ids {
+		out = append(out, option{Value: id, Name: s.dishName(id)})
+	}
+	return out
+}
+
+func (s *Server) dishName(id string) string {
+	if r, ok := s.recipes[id]; ok {
+		return r.Name
+	}
+	return id
 }
 
 func planURL(f formState) string {

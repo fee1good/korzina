@@ -29,6 +29,9 @@
 </html>
 {{end}}
 
+{{define "fragment"}}{{template "result" .Result}}
+{{template "form" .}}{{end}}
+
 {{define "errors"}}
 <div class="errors" role="alert">
 <p><strong>Проверьте, пожалуйста:</strong></p>
@@ -62,7 +65,7 @@
 {{end}}
 
 {{define "form"}}
-<form id="plan-form" class="plan-form" action="/plan" method="get" novalidate>
+<form id="plan-form" class="plan-form" action="/plan" method="get" novalidate{{if .OOB}} hx-swap-oob="true"{{end}}>
 <button type="submit" class="hidden-submit" tabindex="-1" aria-hidden="true">Собрать корзину</button>
 {{if .Errors}}{{template "errors" .Errors}}{{end}}
 
@@ -107,8 +110,20 @@
 <button type="submit" class="link" formaction="/" name="delhome" value="{{.Index}}">Убрать продукт {{.Number}}</button>
 </div>
 {{end}}
-<button type="submit" class="secondary" formaction="/" name="addhome" value="1">+ Добавить продукт</button>
+{{if .Form.CanAddHome}}<button type="submit" class="secondary" formaction="/" name="addhome" value="1">+ Добавить продукт</button>{{end}}
 </fieldset>
+
+{{if or .Form.Pinned .Form.Removed}}
+<fieldset>
+<legend>Выбранные блюда</legend>
+<p class="hint">Снимите галочку, чтобы блюдо снова подбиралось как обычно.</p>
+<div class="checks">
+{{range .Form.Pinned}}<label class="check"><input type="checkbox" name="pin" value="{{.Value}}" checked> Оставить обязательно: {{.Name}}</label>
+{{end}}{{range .Form.Removed}}<label class="check"><input type="checkbox" name="remove" value="{{.Value}}" checked> Убрать из меню: {{.Name}}</label>
+{{end}}
+</div>
+</fieldset>
+{{end}}
 
 <button type="submit" class="primary">Собрать корзину</button>
 </form>

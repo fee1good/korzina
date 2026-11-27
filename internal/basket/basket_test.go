@@ -860,3 +860,24 @@ func TestBaselineKeepsDominatedPacks(t *testing.T) {
 		t.Errorf("baseline model has %d columns, want %d products and one slack", cols, want)
 	}
 }
+
+func TestPlanCapsSolverTimeByDeadline(t *testing.T) {
+	p := loadPlanner(t)
+	var got []time.Duration
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		got = append(got, pr.Options.TimeLimit)
+		return highs.Solve(pr)
+	})
+	limit := 300 * time.Millisecond
+	ctx, cancel := context.WithTimeout(t.Context(), limit)
+	defer cancel()
+	_, _ = p.Plan(ctx, Request{Budget: 3000, Members: family()})
+	if len(got) == 0 {
+		t.Fatal("solver was not called")
+	}
+	for i, tl := range got {
+		if tl <= 0 || tl > limit {
+			t.Errorf("solve %d time limit = %v, want within (0, %v]", i, tl, limit)
+		}
+	}
+}
