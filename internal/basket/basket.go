@@ -33,12 +33,14 @@ const (
 	proteinWeight = 3
 	calciumWeight = 2
 	otherWeight   = 1
+	brandShare    = 0.03
 
 	solveTimeLimit  = 1800 * time.Millisecond
 	firstPhaseShare = 0.75
 	mipRelGap       = 0.005
 	mipMaxNodes     = 5000
 	shortfallTol    = 1e-6
+	moneyEps        = 1e-6
 )
 
 var baselineCategories = []string{
@@ -306,10 +308,14 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 
 	res := Result{Budget: req.Budget, Optimal: optimal}
 	var eaten nutrition.Vector
+	want := map[string]float64{}
 	for i, d := range dishes {
 		k := roundCount(sol.ColValue[xs[i]])
 		if k == 0 {
 			continue
+		}
+		for _, in := range d.recipe.Ingredients {
+			want[in.Category] += in.Grams * float64(k)
 		}
 		res.Dishes = append(res.Dishes, Dish{
 			ID:       d.recipe.ID,
@@ -321,7 +327,11 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 	slices.SortFunc(res.Dishes, func(a, b Dish) int {
 		return cmp.Or(cmp.Compare(b.Portions, a.Portions), cmp.Compare(a.ID, b.ID))
 	})
-	res.Purchases, res.Total = purchases(prods, ys, sol)
+	for cat, g := range req.AtHome {
+		want[cat] -= g
+	}
+	packs := mergeBrands(prods, packCounts(ys, sol), want, req.Budget)
+	res.Purchases, res.Total = purchases(prods, packs)
 	res.Coverage = coverage(eaten, norm)
 	return res, nil
 }
@@ -387,7 +397,7 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 	}
 
 	res := Result{Budget: req.Budget, Optimal: optimal}
-	res.Purchases, res.Total = purchases(prods, ys, sol)
+	res.Purchases, res.Total = purchases(prods, packCounts(ys, sol))
 	var bought nutrition.Vector
 	for _, pc := range res.Purchases {
 		bought = bought.Add(p.foods[pc.Category].Nutrients(pc.Grams))
@@ -605,11 +615,79 @@ func (p *Planner) run(
 	return sol, nil
 }
 
-func purchases(prods []product, ys []int, sol highs.Solution) ([]Purchase, float64) {
+func packCounts(ys []int, sol highs.Solution) []int {
+	out := make([]int, len(ys))
+	for j, y := range ys {
+		out[j] = roundCount(sol.ColValue[y])
+	}
+	return out
+}
+
+type merge struct {
+	cat   string
+	keep  int
+	packs int
+	extra float64
+}
+
+func mergeBrands(
+	prods []product, packs []int, want map[string]float64, budget float64,
+) []int {
+	spent := map[string]float64{}
+	brands := map[string]int{}
+	var total float64
+	for j, pr := range prods {
+		if packs[j] > 0 {
+			cost := pr.item.Price * float64(packs[j])
+			spent[pr.item.Category] += cost
+			brands[pr.item.Category]++
+			total += cost
+		}
+	}
+	var merges []merge
+	for _, cat := range slices.Sorted(maps.Keys(brands)) {
+		if brands[cat] < 2 || !(want[cat] > 0) {
+			continue
+		}
+		best := merge{cat: cat, keep: -1}
+		for j, pr := range prods {
+			if pr.item.Category != cat {
+				continue
+			}
+			k := int(math.Ceil(want[cat]/pr.grams - shortfallTol))
+			extra := pr.item.Price*float64(k) - spent[cat]
+			if best.keep < 0 || extra < best.extra {
+				best = merge{cat: cat, keep: j, packs: k, extra: extra}
+			}
+		}
+		merges = append(merges, best)
+	}
+	slices.SortStableFunc(merges, func(a, b merge) int {
+		return cmp.Compare(a.extra, b.extra)
+	})
+	out := slices.Clone(packs)
+	allowance := brandShare * total
+	for _, mg := range merges {
+		if mg.extra > allowance+moneyEps || total+mg.extra > budget+moneyEps {
+			continue
+		}
+		for j, pr := range prods {
+			if pr.item.Category == mg.cat {
+				out[j] = 0
+			}
+		}
+		out[mg.keep] = mg.packs
+		allowance -= max(mg.extra, 0)
+		total += mg.extra
+	}
+	return out
+}
+
+func purchases(prods []product, packs []int) ([]Purchase, float64) {
 	var out []Purchase
 	var total float64
 	for j, pr := range prods {
-		k := roundCount(sol.ColValue[ys[j]])
+		k := packs[j]
 		if k == 0 {
 			continue
 		}
