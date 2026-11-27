@@ -5,7 +5,6 @@ import (
 	"context"
 	"fmt"
 	"maps"
-	"math"
 	"net/http"
 	"net/url"
 	"slices"
@@ -25,17 +24,13 @@ const (
 	keyDelFamily = "delfam"
 )
 
-var cookwareNames = map[recipes.Cookware]string{
-	recipes.Pot:  "Готовить в кастрюле",
-	recipes.Pan:  "Готовить на сковороде",
-	recipes.None: "Без готовки",
-}
-
 type printDish struct {
 	Name        string
 	Portions    string
 	Cookware    string
+	Minutes     string
 	Ingredients string
+	Steps       string
 }
 
 type sheetView struct {
@@ -148,8 +143,10 @@ func (s *Server) sheet(
 	for _, d := range res.Dishes {
 		pd := printDish{Name: d.Name, Portions: labels.Portions(d.Portions)}
 		if r, ok := s.recipes[d.ID]; ok {
-			pd.Cookware = cookwareNames[r.Cookware]
+			pd.Cookware = labels.Cookware(r.Cookware)
+			pd.Minutes = labels.Minutes(r.Minutes)
 			pd.Ingredients = ingredientList(r.Ingredients)
+			pd.Steps = stepList(r.Steps)
 		}
 		v.Menu = append(v.Menu, pd)
 	}
@@ -160,16 +157,17 @@ func ingredientList(ins []recipes.Ingredient) string {
 	parts := make([]string, 0, len(ins))
 	for _, in := range ins {
 		parts = append(parts, fmt.Sprintf("%s %s г",
-			strings.ToLower(labels.Category(in.Category)), grams(in.Grams)))
+			strings.ToLower(labels.Category(in.Category)), labels.Grams(in.Grams)))
 	}
 	return strings.Join(parts, ", ")
 }
 
-func grams(v float64) string {
-	if v == math.Trunc(v) {
-		return labels.Group(int64(v))
+func stepList(steps []string) string {
+	parts := make([]string, 0, len(steps))
+	for i, st := range steps {
+		parts = append(parts, strconv.Itoa(i+1)+") "+st)
 	}
-	return strings.Replace(strconv.FormatFloat(v, 'f', 1, 64), ".", ",", 1)
+	return strings.Join(parts, " ")
 }
 
 func familyLabel(members []nutrition.Member) string {

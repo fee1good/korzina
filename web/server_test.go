@@ -539,6 +539,22 @@ func TestDishButtons(t *testing.T) {
 	}
 }
 
+func TestDishRecipeOpens(t *testing.T) {
+	ts := newTestServer(t, Config{Planner: &fakePlanner{}})
+	_, body, _ := get(t, ts, "/plan?budget=3000&"+family, true)
+	if n := strings.Count(body, `<details class="how">`); n != 2 {
+		t.Errorf("%d recipes on the page, want 2", n)
+	}
+	mustContain(t, body,
+		"<summary>Как готовить, 90\u00a0мин</summary>",
+		"<summary>Как готовить, 25\u00a0мин</summary>",
+		"Готовить в кастрюле. На одну порцию взрослого:",
+		`<li><span>Горох</span> <span class="grams">70 г</span></li>`,
+		`<li><span>Гречка</span> <span class="grams">70 г</span></li>`,
+		"<li>Замочите горох в холодной воде на ночь, воду слейте.</li>",
+		"<li>Добавьте масло и залейте тёплым молоком.</li>")
+}
+
 func TestEveryCategoryHasRussianName(t *testing.T) {
 	data := loadData(t)
 	for _, it := range data.Catalog.Items {

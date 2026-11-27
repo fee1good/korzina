@@ -12,6 +12,7 @@ import (
 	"github.com/fee1good/korzina/internal/basket"
 	"github.com/fee1good/korzina/internal/labels"
 	"github.com/fee1good/korzina/internal/nutrition"
+	"github.com/fee1good/korzina/internal/recipes"
 )
 
 func (d *Dialog) prompt(s Session, note string) Reply {
@@ -168,7 +169,8 @@ func (d *Dialog) help() Reply {
 		"Продукты подобраны так, чтобы еды хватило на 7 дней и в ней было " +
 		"достаточно белка, витаминов и минералов. Проценты показывают, " +
 		"какую часть недельной нормы закрывает меню.\n\n" +
-		"Не нравится блюдо? Нажмите «Убрать» под меню, и я пересчитаю корзину.\n\n" +
+		"Под меню у каждого блюда есть кнопка «Как готовить» с рецептом. " +
+		"Не нравится блюдо? Нажмите «Убрать», и я пересчитаю корзину.\n\n" +
 		"Начать сначала: /start\n\n" +
 		"Я не спрашиваю имён и телефонов. Ответы помню только сутки, " +
 		"чтобы пересчитать корзину."
@@ -247,15 +249,38 @@ func (d *Dialog) menu(res basket.Result) Reply {
 	rows := make([][]Button, 0, len(res.Dishes)+1)
 	for i, dish := range res.Dishes {
 		fmt.Fprintf(&b, "%d. %s: %s\n", i+1, dish.Name, labels.Portions(dish.Portions))
-		data := dataRemove + ":" + dish.ID
-		if len(data) <= maxCallback {
-			rows = append(rows, []Button{{Text: "Убрать: " + dish.Name, Data: data}})
+		var row []Button
+		if _, ok := d.recipes[dish.ID]; ok {
+			if data := dataHow + ":" + dish.ID; len(data) <= maxCallback {
+				row = append(row, Button{Text: "Как готовить: " + dish.Name, Data: data})
+			}
+		}
+		if data := dataRemove + ":" + dish.ID; len(data) <= maxCallback {
+			row = append(row, Button{Text: "Убрать: " + dish.Name, Data: data})
+		}
+		if len(row) > 0 {
+			rows = append(rows, row)
 		}
 	}
-	b.WriteString("\nНе нравится блюдо? Нажмите «Убрать» под ним, " +
-		"и я пересчитаю корзину без него.")
+	b.WriteString("\nКак приготовить блюдо, покажет кнопка «Как готовить». " +
+		"Не нравится блюдо? Нажмите «Убрать», и я пересчитаю корзину без него.")
 	rows = append(rows, []Button{restartButton()})
 	return Reply{Text: b.String(), Buttons: rows}
+}
+
+func recipeReply(r recipes.Recipe) Reply {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s\n%s, %s.\n\nНа одну порцию взрослого:\n",
+		r.Name, labels.Cookware(r.Cookware), labels.Minutes(r.Minutes))
+	for _, in := range r.Ingredients {
+		fmt.Fprintf(&b, "• %s %s г\n",
+			strings.ToLower(labels.Category(in.Category)), labels.Grams(in.Grams))
+	}
+	b.WriteString("\nКак готовить:\n")
+	for i, st := range r.Steps {
+		fmt.Fprintf(&b, "%d. %s\n", i+1, st)
+	}
+	return Reply{Text: strings.TrimRight(b.String(), "\n")}
 }
 
 func (d *Dialog) personLabel(p Person) string {

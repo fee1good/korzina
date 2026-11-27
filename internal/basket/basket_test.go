@@ -728,6 +728,8 @@ recipes:
   - id: buckwheat_plain
     name: Гречка
     cookware: pot
+    minutes: 20
+    steps: [Сварите гречку., Посолите.]
     ingredients:
       buckwheat: 80
       salt: 1

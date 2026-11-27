@@ -70,10 +70,19 @@ type Ingredient struct {
 	Grams    float64
 }
 
+const (
+	MinSteps   = 2
+	MaxSteps   = 4
+	MinMinutes = 5
+	MaxMinutes = 90
+)
+
 type Recipe struct {
 	ID          string
 	Name        string
 	Cookware    Cookware
+	Minutes     int
+	Steps       []string
 	Tags        []Tag
 	Ingredients []Ingredient
 }
@@ -113,6 +122,8 @@ type rawRecipe struct {
 	ID          string             `yaml:"id"`
 	Name        string             `yaml:"name"`
 	Cookware    string             `yaml:"cookware"`
+	Minutes     int                `yaml:"minutes"`
+	Steps       []string           `yaml:"steps"`
 	Tags        []string           `yaml:"tags"`
 	Ingredients map[string]float64 `yaml:"ingredients"`
 }
@@ -167,6 +178,7 @@ func (rr rawRecipe) build() (Recipe, error) {
 		ID:       strings.TrimSpace(rr.ID),
 		Name:     strings.TrimSpace(rr.Name),
 		Cookware: Cookware(rr.Cookware),
+		Minutes:  rr.Minutes,
 	}
 	var errs []error
 	fail := func(format string, args ...any) {
@@ -181,6 +193,20 @@ func (rr rawRecipe) build() (Recipe, error) {
 	}
 	if !r.Cookware.valid() {
 		fail("cookware must be pot, pan or none, got %q", rr.Cookware)
+	}
+	if r.Minutes < MinMinutes || r.Minutes > MaxMinutes {
+		fail("minutes must be %d-%d, got %d", MinMinutes, MaxMinutes, rr.Minutes)
+	}
+	if n := len(rr.Steps); n < MinSteps || n > MaxSteps {
+		fail("want %d-%d steps, got %d", MinSteps, MaxSteps, n)
+	}
+	for i, st := range rr.Steps {
+		st = strings.TrimSpace(st)
+		if st == "" {
+			fail("step %d is empty", i+1)
+			continue
+		}
+		r.Steps = append(r.Steps, st)
 	}
 
 	for _, s := range rr.Tags {

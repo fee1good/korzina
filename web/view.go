@@ -71,6 +71,19 @@ type dishView struct {
 	RemoveURL string
 	PinURL    string
 	UnpinURL  string
+	Recipe    *recipeView
+}
+
+type recipeView struct {
+	Cookware    string
+	Minutes     string
+	Ingredients []ingredientView
+	Steps       []string
+}
+
+type ingredientView struct {
+	Name  string
+	Grams string
 }
 
 type purchaseView struct {
@@ -177,6 +190,7 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 			RemoveURL: planURL(f.removeDish(d.ID)),
 			PinURL:    planURL(f.pinDish(d.ID, d.Portions)),
 			UnpinURL:  planURL(f.unpinDish(d.ID)),
+			Recipe:    s.recipeView(d.ID),
 		})
 	}
 	for _, sec := range labels.Sections(res.Purchases) {
@@ -232,6 +246,25 @@ func (s *Server) dishOptions(ids []string) []option {
 		out = append(out, option{Value: id, Name: s.dishName(id)})
 	}
 	return out
+}
+
+func (s *Server) recipeView(id string) *recipeView {
+	r, ok := s.recipes[id]
+	if !ok {
+		return nil
+	}
+	v := &recipeView{
+		Cookware: labels.Cookware(r.Cookware),
+		Minutes:  labels.Minutes(r.Minutes),
+		Steps:    slices.Clone(r.Steps),
+	}
+	for _, in := range r.Ingredients {
+		v.Ingredients = append(v.Ingredients, ingredientView{
+			Name:  labels.Category(in.Category),
+			Grams: labels.Grams(in.Grams),
+		})
+	}
+	return v
 }
 
 func (s *Server) dishName(id string) string {

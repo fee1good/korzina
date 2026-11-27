@@ -5,6 +5,7 @@ import (
 	"math"
 	"strings"
 	"testing"
+	"unicode/utf8"
 
 	"github.com/fee1good/korzina/internal/catalog"
 	"github.com/fee1good/korzina/internal/nutrition"
@@ -37,6 +38,26 @@ func TestRecipeBookSize(t *testing.T) {
 	rs, _, _ := loadAll(t)
 	if n := len(rs); n < 30 || n > 50 {
 		t.Fatalf("recipes = %d, want 30-50", n)
+	}
+}
+
+func TestEveryRecipeHasSteps(t *testing.T) {
+	rs, _, _ := loadAll(t)
+	for _, r := range rs {
+		if n := len(r.Steps); n < 2 || n > 4 {
+			t.Errorf("recipe %q: %d steps, want 2-4", r.ID, n)
+		}
+		if r.Minutes < 5 || r.Minutes > 90 {
+			t.Errorf("recipe %q: %d minutes, want 5-90", r.ID, r.Minutes)
+		}
+		for i, st := range r.Steps {
+			if n := utf8.RuneCountInString(st); n > 120 {
+				t.Errorf("recipe %q: step %d has %d chars, want at most 120", r.ID, i+1, n)
+			}
+			if strings.Contains(strings.ToLower(st), "духовк") {
+				t.Errorf("recipe %q: step %d needs an oven", r.ID, i+1)
+			}
+		}
 	}
 }
 
@@ -135,6 +156,10 @@ recipes:
   - id: omelette
     name: Омлет
     cookware: pan
+    minutes: 10
+    steps:
+      - " Взбейте яйца с молоком. "
+      - Жарьте под крышкой.
     tags: [eggs, dairy]
     ingredients:
       milk: 50
@@ -158,6 +183,9 @@ recipes:
 	if r.Grams("eggs") != 110 || r.Grams("rice") != 0 {
 		t.Errorf("grams: eggs = %v, rice = %v", r.Grams("eggs"), r.Grams("rice"))
 	}
+	if r.Minutes != 10 || len(r.Steps) != 2 || r.Steps[0] != "Взбейте яйца с молоком." {
+		t.Errorf("minutes = %d, steps = %q", r.Minutes, r.Steps)
+	}
 	if !r.HasTag(Eggs) || r.HasTag(Fish) {
 		t.Errorf("HasTag mismatch for %v", r.Tags)
 	}
@@ -178,35 +206,35 @@ func TestParseRejectsInvalidRecipes(t *testing.T) {
 			name: "missing fish tag",
 			yaml: `
 recipes:
-  - {id: a, name: A, cookware: pot, tags: [], ingredients: {pollock: 100}}`,
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, b], tags: [], ingredients: {pollock: 100}}`,
 			want: `missing tag "fish"`,
 		},
 		{
 			name: "stale tag",
 			yaml: `
 recipes:
-  - {id: a, name: A, cookware: pot, tags: [meat], ingredients: {rice: 100}}`,
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, b], tags: [meat], ingredients: {rice: 100}}`,
 			want: `tag "meat" has no matching ingredient`,
 		},
 		{
 			name: "unknown tag",
 			yaml: `
 recipes:
-  - {id: a, name: A, cookware: pot, tags: [vegan], ingredients: {rice: 100}}`,
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, b], tags: [vegan], ingredients: {rice: 100}}`,
 			want: `unknown tag "vegan"`,
 		},
 		{
 			name: "oven is not allowed",
 			yaml: `
 recipes:
-  - {id: a, name: A, cookware: oven, ingredients: {rice: 100}}`,
+  - {id: a, name: A, cookware: oven, minutes: 10, steps: [a, b], ingredients: {rice: 100}}`,
 			want: "cookware must be pot, pan or none",
 		},
 		{
 			name: "non-positive grams",
 			yaml: `
 recipes:
-  - {id: a, name: A, cookware: pot, ingredients: {rice: 0}}`,
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, b], ingredients: {rice: 0}}`,
 			want: "grams must be positive",
 		},
 		{
@@ -220,15 +248,51 @@ recipes:
 			name: "duplicate id",
 			yaml: `
 recipes:
-  - {id: a, name: A, cookware: pot, ingredients: {rice: 100}}
-  - {id: a, name: B, cookware: pot, ingredients: {rice: 100}}`,
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, b], ingredients: {rice: 100}}
+  - {id: a, name: B, cookware: pot, minutes: 10, steps: [a, b], ingredients: {rice: 100}}`,
 			want: "duplicate id",
+		},
+		{
+			name: "one step",
+			yaml: `
+recipes:
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a], ingredients: {rice: 100}}`,
+			want: "want 2-4 steps, got 1",
+		},
+		{
+			name: "five steps",
+			yaml: `
+recipes:
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, b, c, d, e],
+     ingredients: {rice: 100}}`,
+			want: "want 2-4 steps, got 5",
+		},
+		{
+			name: "empty step",
+			yaml: `
+recipes:
+  - {id: a, name: A, cookware: pot, minutes: 10, steps: [a, " "], ingredients: {rice: 100}}`,
+			want: "step 2 is empty",
+		},
+		{
+			name: "no minutes",
+			yaml: `
+recipes:
+  - {id: a, name: A, cookware: pot, steps: [a, b], ingredients: {rice: 100}}`,
+			want: "minutes must be 5-90, got 0",
+		},
+		{
+			name: "too long",
+			yaml: `
+recipes:
+  - {id: a, name: A, cookware: pot, minutes: 120, steps: [a, b], ingredients: {rice: 100}}`,
+			want: "minutes must be 5-90, got 120",
 		},
 		{
 			name: "empty id and name",
 			yaml: `
 recipes:
-  - {cookware: pot, ingredients: {rice: 100}}`,
+  - {cookware: pot, minutes: 10, steps: [a, b], ingredients: {rice: 100}}`,
 			want: "empty id",
 		},
 	}
@@ -248,8 +312,8 @@ recipes:
 func TestParseCollectsAllErrors(t *testing.T) {
 	_, err := Parse([]byte(`
 recipes:
-  - {id: a, name: A, cookware: oven, ingredients: {rice: 100}}
-  - {id: b, name: B, cookware: pot, ingredients: {hake: 100}}`))
+  - {id: a, name: A, cookware: oven, minutes: 10, steps: [a, b], ingredients: {rice: 100}}
+  - {id: b, name: B, cookware: pot, minutes: 10, steps: [a, b], ingredients: {hake: 100}}`))
 	for _, part := range []string{"recipe 0", "recipe 1"} {
 		if err == nil || !strings.Contains(err.Error(), part) {
 			t.Errorf("err = %v, want it to mention %q", err, part)

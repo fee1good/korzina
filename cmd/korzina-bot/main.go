@@ -81,6 +81,7 @@ func newDialog(ctx context.Context, opts options) (*dialog.Dialog, error) {
 	return dialog.New(dialog.Config{
 		Planner:   planner,
 		Norms:     data.Norms,
+		Recipes:   data.Recipes,
 		Store:     data.Catalog.Meta.Store,
 		PriceDate: data.Catalog.Meta.CapturedAt,
 		Timeout:   opts.timeout,

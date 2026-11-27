@@ -47,7 +47,8 @@
 {{if .Menu}}
 <ol class="menu">
 {{range .Menu}}<li class="dish"><p class="dish-head"><strong>{{.Name}}</strong>, {{.Portions}}</p>
-{{if .Ingredients}}<p class="recipe">{{.Cookware}}. На 1 порцию: {{.Ingredients}}.</p>{{end}}
+{{if .Ingredients}}<p class="recipe">{{.Cookware}}, {{.Minutes}}. На 1 порцию: {{.Ingredients}}.</p>{{end}}
+{{if .Steps}}<p class="steps">{{.Steps}}</p>{{end}}
 </li>
 {{end}}
 </ol>

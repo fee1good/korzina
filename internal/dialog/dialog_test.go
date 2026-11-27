@@ -111,6 +111,7 @@ func newDialog(t *testing.T, p Planner, timeout time.Duration) *Dialog {
 	d, err := New(Config{
 		Planner:   p,
 		Norms:     data.Norms,
+		Recipes:   data.Recipes,
 		Store:     data.Catalog.Meta.Store,
 		PriceDate: data.Catalog.Meta.CapturedAt,
 		Timeout:   timeout,
@@ -552,6 +553,44 @@ func TestRemoveDish(t *testing.T) {
 	}
 	got = c.say("ещё")
 	mustContain(t, got[0], "Корзина уже собрана")
+}
+
+func TestHowToCook(t *testing.T) {
+	p := planFunc(func(_ context.Context, req basket.Request) (basket.Result, error) {
+		return fakeResult(req), nil
+	})
+	c := &chat{t: t, d: newDialog(t, p, 0)}
+	c.say("/start")
+	c.press("5000\u00a0₽")
+	c.press("Мужчина")
+	c.press("30-44 года")
+	c.press("Готово")
+	got := c.press("Посчитать корзину")
+	mustContain(t, got[2], "«Как готовить»")
+	if hows := buttons(got, "Как готовить: "); len(hows) != 1 {
+		t.Fatalf("how buttons = %v, want only pea_soup with a known recipe", hows)
+	}
+	if row := got[2].Buttons[0]; len(row) != 2 ||
+		row[0].Text != "Как готовить: Блюдо pea_soup" ||
+		row[1].Text != "Убрать: Блюдо pea_soup" {
+		t.Errorf("first dish row = %v", row)
+	}
+	before := c.s
+	got = c.press("Как готовить: Блюдо pea_soup")
+	if len(got) != 1 || got[0].Edit || len(got[0].Buttons) != 0 {
+		t.Fatalf("recipe replies:%s", dump(got))
+	}
+	mustContain(t, got[0], "Гороховый суп\nГотовить в кастрюле, 90\u00a0мин.",
+		"На одну порцию взрослого:\n• ", "\n• горох 70 г\n",
+		"Как готовить:\n1. Замочите горох в холодной воде на ночь, воду слейте.\n2. ")
+	if c.s.Step != StepResult || !slices.Equal(c.s.Removed, before.Removed) {
+		t.Errorf("recipe changed the session: %+v", c.s)
+	}
+
+	_, got = c.d.Next(t.Context(), Session{Step: StepExclude}, Update{Data: "how:pea_soup"})
+	mustContain(t, got[0], "Эта кнопка уже не работает.")
+	_, got = c.d.Next(t.Context(), before, Update{Data: "how:pizza"})
+	mustContain(t, got[0], "Эта кнопка уже не работает.")
 }
 
 func TestPlannerFailures(t *testing.T) {

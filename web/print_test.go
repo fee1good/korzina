@@ -31,7 +31,9 @@ func TestPrintSheet(t *testing.T) {
 		"Итого 2990 ₽ из 3000 ₽", "Итого: 2990 ₽",
 		"Кто в семье: женщина 30 лет, мальчик 9 лет, девочка 5 лет",
 		"Гороховый суп", "7 порций", "Гречка с молоком", "5 порций",
-		"Готовить в кастрюле", "На 1 порцию: ржаной хлеб 50 г", "горох 70 г",
+		"Готовить в кастрюле, 90 мин. На 1 порцию: ржаной хлеб 50 г", "горох 70 г",
+		"1) Замочите горох в холодной воде на ночь, воду слейте. 2) Залейте горох",
+		"Готовить в кастрюле, 25 мин.",
 		"Горох колотый 900 г", `class="box"`, "2 уп. × 59,90 ₽ = 119,80 ₽",
 		"Картофель отборный", "3 кг × 72,64 ₽/кг = 217,92 ₽",
 		"20 шт. (2 уп. × 106,99 ₽) = 213,98 ₽",
@@ -80,6 +82,9 @@ func TestPrintSheetHasEveryDish(t *testing.T) {
 	}
 	if n := strings.Count(body, "На 1 порцию:"); n != len(names) {
 		t.Errorf("sheet has %d recipes, want %d", n, len(names))
+	}
+	if n := strings.Count(body, `<p class="steps">1) `); n != len(names) {
+		t.Errorf("sheet has %d step lists, want %d", n, len(names))
 	}
 	m := totalRe.FindStringSubmatch(body)
 	if m == nil {

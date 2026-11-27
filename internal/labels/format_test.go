@@ -5,6 +5,7 @@ import (
 
 	"github.com/fee1good/korzina/internal/basket"
 	"github.com/fee1good/korzina/internal/nutrition"
+	"github.com/fee1good/korzina/internal/recipes"
 )
 
 func TestFormatting(t *testing.T) {
@@ -18,6 +19,12 @@ func TestFormatting(t *testing.T) {
 		{Amount(39900), "39\u00a0900"},
 		{Amount(2.25), "2,2"},
 		{Group(1234567), "1\u00a0234\u00a0567"},
+		{Grams(70), "70"},
+		{Grams(1500), "1500"},
+		{Grams(2.5), "2,5"},
+		{Minutes(25), "25\u00a0мин"},
+		{Cookware(recipes.Pan), "Готовить на сковороде"},
+		{Cookware(recipes.None), "Без готовки"},
 		{Portions(1), "1\u00a0порция"},
 		{Portions(3), "3\u00a0порции"},
 		{Portions(12), "12\u00a0порций"},

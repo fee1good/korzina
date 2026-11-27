@@ -59,6 +59,17 @@ func Group(v int64) string {
 	return sign + b.String()
 }
 
+func Grams(v float64) string {
+	if v == math.Trunc(v) {
+		return Group(int64(v))
+	}
+	return strings.Replace(strconv.FormatFloat(v, 'f', 1, 64), ".", ",", 1)
+}
+
+func Minutes(m int) string {
+	return strconv.Itoa(m) + "\u00a0мин"
+}
+
 func Portions(n int) string {
 	return strconv.Itoa(n) + "\u00a0" + Plural(n, "порция", "порции", "порций")
 }

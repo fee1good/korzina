@@ -38,6 +38,7 @@ const (
 	dataExclude = "ex"
 	dataCalc    = "calc"
 	dataRemove  = "rm"
+	dataHow     = "how"
 	dataRestart = "restart"
 )
 
@@ -105,6 +106,7 @@ type Planner interface {
 type Config struct {
 	Planner   Planner
 	Norms     *nutrition.Norms
+	Recipes   []recipes.Recipe
 	Store     string
 	PriceDate string
 	Timeout   time.Duration
@@ -114,6 +116,7 @@ type Config struct {
 type Dialog struct {
 	planner   Planner
 	groups    []nutrition.AgeGroup
+	recipes   map[string]recipes.Recipe
 	store     string
 	priceDate string
 	timeout   time.Duration
@@ -130,6 +133,7 @@ func New(cfg Config) (*Dialog, error) {
 	d := &Dialog{
 		planner:   cfg.Planner,
 		groups:    cfg.Norms.AgeGroups(),
+		recipes:   make(map[string]recipes.Recipe, len(cfg.Recipes)),
 		store:     cfg.Store,
 		priceDate: cfg.PriceDate,
 		timeout:   cfg.Timeout,
@@ -137,6 +141,9 @@ func New(cfg Config) (*Dialog, error) {
 	}
 	if d.timeout <= 0 {
 		d.timeout = DefaultTimeout
+	}
+	for _, r := range cfg.Recipes {
+		d.recipes[r.ID] = r
 	}
 	if !slices.ContainsFunc(d.groups, func(g nutrition.AgeGroup) bool { return g.Child }) ||
 		!slices.ContainsFunc(d.groups, func(g nutrition.AgeGroup) bool { return !g.Child }) {
@@ -210,6 +217,10 @@ func (d *Dialog) onButton(ctx context.Context, s Session, data string) (Session,
 			return s, []Reply{d.failure(err)}
 		}
 		return next, replies
+	case key == dataHow && s.Step == StepResult:
+		if r, ok := d.recipes[val]; ok {
+			return s, []Reply{recipeReply(r)}
+		}
 	}
 	return s, []Reply{d.prompt(s, "Эта кнопка уже не работает.")}
 }

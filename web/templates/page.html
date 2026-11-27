@@ -147,7 +147,17 @@
 <ul class="dishes">
 {{range .Dishes}}<li class="dish{{if .Pinned}} pinned{{end}}">
 <div class="dish-text"><span class="dish-name">{{.Name}}</span> <span class="portions">{{.Portions}}</span>{{if .Pinned}} <span class="badge">оставлено</span>{{end}}</div>
-<div class="actions">
+{{with .Recipe}}<details class="how">
+<summary>Как готовить, {{.Minutes}}</summary>
+<p class="how-meta">{{.Cookware}}. На одну порцию взрослого:</p>
+<ul class="ingredients">
+{{range .Ingredients}}<li><span>{{.Name}}</span> <span class="grams">{{.Grams}} г</span></li>
+{{end}}</ul>
+<ol class="steps">
+{{range .Steps}}<li>{{.}}</li>
+{{end}}</ol>
+</details>
+{{end}}<div class="actions">
 <a class="btn" href="{{.RemoveURL}}" hx-get="{{.RemoveURL}}" hx-target="#result" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#result">Убрать</a>
 {{if .Pinned}}<a class="btn" href="{{.UnpinURL}}" hx-get="{{.UnpinURL}}" hx-target="#result" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#result">Не держать</a>
 {{else}}<a class="btn" href="{{.PinURL}}" hx-get="{{.PinURL}}" hx-target="#result" hx-swap="outerHTML" hx-push-url="true" hx-indicator="#result">Оставить обязательно</a>

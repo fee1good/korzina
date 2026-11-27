@@ -50,6 +50,16 @@ func Tags() []Tag {
 	return append([]Tag(nil), tags...)
 }
 
+var cookware = map[recipes.Cookware]string{
+	recipes.Pot:  "Готовить в кастрюле",
+	recipes.Pan:  "Готовить на сковороде",
+	recipes.None: "Без готовки",
+}
+
+func Cookware(c recipes.Cookware) string {
+	return cookware[c]
+}
+
 var categories = map[string]string{
 	"buckwheat":      "Гречка",
 	"rice":           "Рис",
