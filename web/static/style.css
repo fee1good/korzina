@@ -297,6 +297,15 @@ button.link {
   white-space: nowrap;
 }
 
+.purchases .dept th {
+  padding-top: 16px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
 .purchases tfoot th,
 .purchases tfoot td {
   border-bottom: 0;

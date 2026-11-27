@@ -676,3 +676,27 @@ func TestNewValidates(t *testing.T) {
 		t.Error("nil norms accepted")
 	}
 }
+
+func TestShoppingGroupsAndCleansNames(t *testing.T) {
+	d := newDialog(t, planFunc(func(context.Context, basket.Request) (basket.Result, error) {
+		return basket.Result{}, nil
+	}), time.Second)
+	got := d.shopping(basket.Result{
+		Total: 510,
+		Purchases: []basket.Purchase{
+			{Name: "Гречка ядрица 900г, 900 г", Category: "buckwheat",
+				Packs: 2, PackSize: 900, PackUnit: "г", Price: 70, Cost: 140},
+			{Name: "Морковь, Цена за 1 кг", Category: "carrot",
+				Packs: 1, PackSize: 1000, PackUnit: "г", Price: 74, Cost: 74},
+			{Name: "Яйцо куриное Галичское С1 10шт., 10 шт", Category: "eggs",
+				Packs: 2, PackSize: 10, PackUnit: "шт", Price: 107, Cost: 214},
+		},
+	})
+	text := strings.ReplaceAll(got.Text, " ", " ")
+	want := "Овощи и фрукты:\n• Морковь: 1 кг, 74 ₽\n\n" +
+		"Молочное и яйца:\n• Яйцо куриное Галичское С1: 20 шт. (2 уп. × 107 ₽) = 214 ₽\n\n" +
+		"Крупы и бакалея:\n• Гречка ядрица 900 г: 2 уп. × 70 ₽ = 140 ₽\n"
+	if !strings.Contains(text, want) {
+		t.Errorf("shopping text:\n%s\nwant fragment:\n%s", text, want)
+	}
+}

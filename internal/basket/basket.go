@@ -77,6 +77,8 @@ type Purchase struct {
 	Name     string
 	Category string
 	Packs    int
+	PackSize float64
+	PackUnit string
 	Grams    float64
 	Price    float64
 	Cost     float64
@@ -617,6 +619,8 @@ func purchases(prods []product, ys []int, sol highs.Solution) ([]Purchase, float
 			Name:     pr.item.Name,
 			Category: pr.item.Category,
 			Packs:    k,
+			PackSize: pr.item.PackSize,
+			PackUnit: pr.item.PackUnit,
 			Grams:    pr.grams * float64(k),
 			Price:    pr.item.Price,
 			Cost:     cost,

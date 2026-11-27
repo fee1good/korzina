@@ -161,13 +161,14 @@
 {{end}}
 
 <h2>Список покупок</h2>
-{{if .Purchases}}
+{{if .Sections}}
 <table class="purchases">
 <thead><tr><th scope="col">Товар</th><th scope="col" class="num">Сумма</th></tr></thead>
-<tbody>
-{{range .Purchases}}<tr><td>{{.Name}}<div class="qty">{{.Packs}}&nbsp;шт. × {{.Price}}</div></td><td class="num">{{.Cost}}</td></tr>
+{{range .Sections}}<tbody>
+<tr class="dept"><th scope="rowgroup" colspan="2">{{.Name}}</th></tr>
+{{range .Purchases}}<tr><td>{{.Name}}<div class="qty">{{.Detail}}</div></td><td class="num">{{.Cost}}</td></tr>
+{{end}}</tbody>
 {{end}}
-</tbody>
 <tfoot><tr><th scope="row">Итого</th><td class="num">{{.Total}}</td></tr></tfoot>
 </table>
 {{else}}

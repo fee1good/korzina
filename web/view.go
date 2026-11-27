@@ -74,10 +74,14 @@ type dishView struct {
 }
 
 type purchaseView struct {
-	Name  string
-	Packs int
-	Price string
-	Cost  string
+	Name   string
+	Detail string
+	Cost   string
+}
+
+type sectionView struct {
+	Name      string
+	Purchases []purchaseView
 }
 
 type coverageView struct {
@@ -93,7 +97,7 @@ type resultView struct {
 	Total      string
 	Left       string
 	Dishes     []dishView
-	Purchases  []purchaseView
+	Sections   []sectionView
 	Coverage   []coverageView
 	Shortfalls []string
 	Optimal    bool
@@ -175,13 +179,16 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 			UnpinURL:  planURL(f.unpinDish(d.ID)),
 		})
 	}
-	for _, p := range res.Purchases {
-		v.Purchases = append(v.Purchases, purchaseView{
-			Name:  p.Name,
-			Packs: p.Packs,
-			Price: labels.Rub(p.Price),
-			Cost:  labels.Rub(p.Cost),
-		})
+	for _, sec := range labels.Sections(res.Purchases) {
+		sv := sectionView{Name: sec.Name}
+		for _, p := range sec.Purchases {
+			sv.Purchases = append(sv.Purchases, purchaseView{
+				Name:   labels.ProductName(p.Name),
+				Detail: labels.Detail(p),
+				Cost:   labels.Rub(p.Cost),
+			})
+		}
+		v.Sections = append(v.Sections, sv)
 	}
 	for _, c := range res.Coverage {
 		l := labels.NutrientOf(c.Nutrient)

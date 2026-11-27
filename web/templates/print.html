@@ -29,11 +29,13 @@
 
 <section>
 <h2>Список покупок</h2>
-{{if .Purchases}}
+{{if .Sections}}
+{{range .Sections}}<h3 class="dept">{{.Name}}</h3>
 <ul class="shopping">
-{{range .Purchases}}<li><span class="box" aria-hidden="true"></span><span class="item">{{.Name}} <span class="qty">{{.Packs}}&nbsp;шт. × {{.Price}} = {{.Cost}}</span></span></li>
+{{range .Purchases}}<li><span class="box" aria-hidden="true"></span><span class="item">{{.Name}} <span class="qty">{{.Detail}} = {{.Cost}}</span></span></li>
 {{end}}
 </ul>
+{{end}}
 <p class="sum">Итого: {{.Total}}</p>
 {{else}}
 <p>Покупать ничего не нужно.</p>

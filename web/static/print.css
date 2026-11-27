@@ -109,6 +109,12 @@ h2 {
   list-style: none;
 }
 
+.dept {
+  margin: 10px 0 2px;
+  font-size: 1rem;
+  break-after: avoid;
+}
+
 .shopping li {
   display: flex;
   gap: 10px;

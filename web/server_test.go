@@ -134,8 +134,13 @@ func fakeResult(req basket.Request) basket.Result {
 			{ID: "buckwheat_milk", Name: "Гречка с молоком", Portions: 5},
 		},
 		Purchases: []basket.Purchase{
-			{ItemID: "x", Name: "Горох колотый", Category: "peas",
-				Packs: 2, Price: 59.9, Cost: 119.8},
+			{ItemID: "e", Name: "Яйцо куриное Галичское С1 10шт., 10 шт",
+				Category: "eggs", Packs: 2, PackSize: 10, PackUnit: "шт",
+				Price: 106.99, Cost: 213.98},
+			{ItemID: "x", Name: "Горох колотый 900г, 900 г", Category: "peas",
+				Packs: 2, PackSize: 900, PackUnit: "г", Price: 59.9, Cost: 119.8},
+			{ItemID: "p", Name: "Картофель отборный, 1 кг", Category: "potato",
+				Packs: 3, PackSize: 1000, PackUnit: "г", Price: 72.64, Cost: 217.92},
 		},
 	}
 }
@@ -241,6 +246,37 @@ func TestPlanFragment(t *testing.T) {
 	mustContain(t, body, `<section id="result"`, "Гороховый суп", "7 порций")
 	if !strings.Contains(h.Get("Vary"), "HX-Request") {
 		t.Errorf("Vary = %q, want HX-Request", h.Get("Vary"))
+	}
+}
+
+func TestPlanGroupsPurchases(t *testing.T) {
+	ts := newTestServer(t, Config{Planner: &fakePlanner{}})
+	code, body, _ := get(t, ts, "/plan?budget=3000&"+family, false)
+	if code != http.StatusOK {
+		t.Fatalf("GET /plan = %d, want 200", code)
+	}
+	body = plain(body)
+	mustContain(t, body, "Горох колотый 900 г", "2 уп. × 59,90 ₽",
+		"Картофель отборный", "3 кг × 72,64 ₽/кг",
+		"Яйцо куриное Галичское С1", "20 шт. (2 уп. × 106,99 ₽)")
+	for _, bad := range []string{"Цена за", "900г, 900 г", "10шт."} {
+		if strings.Contains(body, bad) {
+			t.Errorf("purchase list keeps raw name part %q", bad)
+		}
+	}
+	assertOrder(t, body, "Овощи и фрукты", "Картофель отборный",
+		"Молочное и яйца", "Яйцо куриное", "Крупы и бакалея", "Горох колотый")
+}
+
+func assertOrder(t *testing.T, body string, parts ...string) {
+	t.Helper()
+	at := 0
+	for _, p := range parts {
+		i := strings.Index(body[at:], p)
+		if i < 0 {
+			t.Fatalf("%q missing or out of order after offset %d", p, at)
+		}
+		at += i + len(p)
 	}
 }
 

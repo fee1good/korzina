@@ -226,13 +226,16 @@ func (d *Dialog) shopping(res basket.Result) Reply {
 		fmt.Fprintf(&b, " (%s%s)", d.store, priceDate(d.priceDate, ", цены на "))
 	}
 	b.WriteString(":\n")
-	for _, p := range res.Purchases {
-		if p.Packs == 1 {
-			fmt.Fprintf(&b, "• %s: 1 шт., %s\n", p.Name, labels.Rub(p.Cost))
-			continue
+	for _, sec := range labels.Sections(res.Purchases) {
+		fmt.Fprintf(&b, "\n%s:\n", sec.Name)
+		for _, p := range sec.Purchases {
+			name := labels.ProductName(p.Name)
+			if p.Packs == 1 {
+				fmt.Fprintf(&b, "• %s: %s, %s\n", name, labels.Quantity(p), labels.Rub(p.Cost))
+				continue
+			}
+			fmt.Fprintf(&b, "• %s: %s = %s\n", name, labels.Detail(p), labels.Rub(p.Cost))
 		}
-		fmt.Fprintf(&b, "• %s: %d шт. по %s = %s\n",
-			p.Name, p.Packs, labels.Rub(p.Price), labels.Rub(p.Cost))
 	}
 	fmt.Fprintf(&b, "\nИтого: %s", labels.Rub(res.Total))
 	return Reply{Text: b.String()}
