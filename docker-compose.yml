@@ -9,7 +9,7 @@ x-app: &app
 services:
   server:
     <<: *app
-    command: ["korzina-server", "--addr", ":8080"]
+    command: ["korzina-server", "--addr", ":8080", "--solve-limit", "4s"]
     expose:
       - "8080"
 
