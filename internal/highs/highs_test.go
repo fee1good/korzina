@@ -371,3 +371,40 @@ func assertClose(t *testing.T, name string, got, want []float64) {
 		}
 	}
 }
+
+func TestSolveReportsGap(t *testing.T) {
+	lp, err := Solve(wyndor())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if lp.Gap != 0 {
+		t.Errorf("lp gap = %v, want 0", lp.Gap)
+	}
+
+	n := 40
+	p := Problem{Sense: Maximize, RowLower: []float64{-Inf}, RowUpper: []float64{1000.5}}
+	p.Rows.Start = []int{0, n}
+	for i := range n {
+		p.Cost = append(p.Cost, float64(37+(i*53)%91))
+		p.ColLower = append(p.ColLower, 0)
+		p.ColUpper = append(p.ColUpper, 1)
+		p.Integrality = append(p.Integrality, true)
+		p.Rows.Index = append(p.Rows.Index, i)
+		p.Rows.Value = append(p.Rows.Value, float64(41+(i*67)%97))
+	}
+	exact, err := Solve(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if exact.Gap > tol {
+		t.Errorf("exact mip gap = %v, want 0", exact.Gap)
+	}
+	p.Options.MIPRelGap = 0.3
+	loose, err := Solve(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !(loose.Gap > tol) || loose.Gap > 0.3 {
+		t.Errorf("loose mip gap = %v, want a fraction in (0, 0.3]", loose.Gap)
+	}
+}

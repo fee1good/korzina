@@ -2,18 +2,22 @@ package web
 
 import (
 	"cmp"
-	"fmt"
 	"math"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/fee1good/korzina/internal/basket"
 	"github.com/fee1good/korzina/internal/labels"
 )
 
-const barScale = 150
+const (
+	barScale  = 150
+	gapNotice = 0.02
+)
 
 type option struct {
 	Value string
@@ -113,11 +117,13 @@ type resultView struct {
 	Sections   []sectionView
 	Coverage   []coverageView
 	Shortfalls []string
-	Optimal    bool
+	Almost     []string
+	Approx     bool
 	Store      string
 	PriceDate  string
 	Compare    *compareView
 	PrintURL   string
+	EditURL    string
 }
 
 func categoryOptions(cats map[string]bool) []option {
@@ -176,10 +182,11 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 		Budget:    labels.Rub(res.Budget),
 		Total:     labels.Rub(res.Total),
 		Left:      labels.Rub(math.Max(0, res.Budget-res.Total)),
-		Optimal:   res.Optimal,
+		Approx:    !(res.Gap <= gapNotice),
 		Store:     s.store,
 		PriceDate: ruDate(s.priceDate),
 		PrintURL:  "/print?" + f.query(),
+		EditURL:   "/?" + f.query(),
 	}
 	pinned := pinnedIDs(f.Pin)
 	for _, d := range res.Dishes {
@@ -213,11 +220,24 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 			Bar:    bar(l.Name, c, coverColor(c)),
 		})
 	}
-	for _, c := range res.Shortfalls() {
-		v.Shortfalls = append(v.Shortfalls, fmt.Sprintf("%s: %s%% из %.0f%%",
-			strings.ToLower(labels.NutrientOf(c.Nutrient).Name), labels.Percent(c), c.Target))
+	for _, c := range res.Coverage {
+		msg := lowerFirst(labels.NutrientOf(c.Nutrient).Name) + " " + percent(c) + "%"
+		switch level(c) {
+		case levelShort:
+			v.Shortfalls = append(v.Shortfalls, msg)
+		case levelAlmost:
+			v.Almost = append(v.Almost, msg)
+		}
 	}
 	return v
+}
+
+func lowerFirst(s string) string {
+	r, size := utf8.DecodeRuneInString(s)
+	if r == utf8.RuneError {
+		return s
+	}
+	return string(unicode.ToLower(r)) + s[size:]
 }
 
 func activityOptions() []option {

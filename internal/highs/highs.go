@@ -53,6 +53,7 @@ type Problem struct {
 type Solution struct {
 	Status    ModelStatus
 	Objective float64
+	Gap       float64
 	ColValue  []float64
 	RowValue  []float64
 }
@@ -112,7 +113,7 @@ func Solve(p Problem) (Solution, error) {
 		return Solution{Status: status}, fmt.Errorf("highs run failed: %s", status)
 	}
 
-	sol := Solution{Status: status}
+	sol := Solution{Status: status, Gap: mipGap(h, status)}
 	if !hasPrimal(h, status) {
 		return sol, nil
 	}
@@ -166,6 +167,24 @@ func (o Options) apply(h unsafe.Pointer) error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+func mipGap(h unsafe.Pointer, status ModelStatus) float64 {
+	fallback := Inf
+	if status == StatusOptimal {
+		fallback = 0
+	}
+	cname := C.CString("mip_gap")
+	defer C.free(unsafe.Pointer(cname))
+	var v C.double
+	if C.Highs_getDoubleInfoValue(h, cname, &v) == C.kHighsStatusError {
+		return fallback
+	}
+	gap := float64(v)
+	if !(gap >= 0) || math.IsInf(gap, 1) {
+		return fallback
+	}
+	return gap
 }
 
 func hasPrimal(h unsafe.Pointer, status ModelStatus) bool {

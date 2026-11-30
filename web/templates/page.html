@@ -134,15 +134,21 @@
 {{if .Errors}}
 {{template "errors" .Errors}}
 {{else}}
-<div class="summary">
+<div id="summary" class="summary">
 <h2>Итого {{.Total}} из {{.Budget}}</h2>
 <p>Останется {{.Left}}. Цены магазина «{{.Store}}» на {{.PriceDate}}.</p>
 {{if .Shortfalls}}<p class="warn">Не хватает до нормы: {{range $i, $s := .Shortfalls}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
-{{if not .Optimal}}<p class="hint">Расчёт остановлен по времени, возможно, есть вариант чуть лучше.</p>{{end}}
-<p class="print-link"><a class="btn" href="{{.PrintURL}}">Лист для печати</a></p>
+{{if .Almost}}<p class="almost-note">Почти норма: {{range $i, $s := .Almost}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
+{{if .Approx}}<p class="hint approx">Это хороший вариант, но, возможно, не самый лучший.</p>{{end}}
+<p class="result-actions"><a class="btn" href="{{.PrintURL}}">Лист для печати</a>
+<a class="btn" href="{{.EditURL}}">Изменить семью или сумму</a></p>
 </div>
 
-<h2>Меню на неделю</h2>
+{{with .Compare}}{{template "compare" .}}{{end}}
+
+<div class="cols">
+<section class="col" aria-labelledby="menu-title">
+<h2 id="menu-title">Меню на неделю</h2>
 {{if .Dishes}}
 <ul class="dishes">
 {{range .Dishes}}<li class="dish{{if .Pinned}} pinned{{end}}">
@@ -169,8 +175,10 @@
 {{else}}
 <p>В меню нет блюд: на эту сумму ничего не получилось собрать.</p>
 {{end}}
+</section>
 
-<h2>Список покупок</h2>
+<section class="col" aria-labelledby="shop-title">
+<h2 id="shop-title">Список покупок</h2>
 {{if .Sections}}
 <table class="purchases">
 <thead><tr><th scope="col">Товар</th><th scope="col" class="num">Сумма</th></tr></thead>
@@ -184,18 +192,21 @@
 {{else}}
 <p>Покупать ничего не нужно.</p>
 {{end}}
+</section>
+</div>
 
-<h2>Сколько нормы закрывает меню</h2>
-<p class="hint">Тёмная черта на полосе означает 100% недельной нормы для всей семьи.</p>
+<section class="norms" aria-labelledby="norms-title">
+<h2 id="norms-title">Сколько нормы закрывает меню</h2>
+<p class="hint">Тёмная черта на полосе означает 100% недельной нормы для всей семьи. Ниже 90% считается недобором.</p>
 <ul class="coverage">
-{{range .Coverage}}<li class="nutrient{{if .Bar.Short}} short{{end}}">
+{{range .Coverage}}<li class="nutrient {{.Bar.Level}}">
 <div class="nutrient-head"><span>{{.Name}}</span><span class="pct">{{.Bar.Percent}}%</span></div>
 {{template "bar" .Bar}}
 <div class="nutrient-detail">{{.Amount}} из {{.Norm}}</div>
 </li>
 {{end}}
 </ul>
-{{with .Compare}}{{template "compare" .}}{{end}}
+</section>
 {{end}}
 </section>
 {{end}}
@@ -208,9 +219,19 @@
 
 {{define "compare"}}
 <section class="compare" aria-labelledby="compare-title">
-<h2 id="compare-title">Чем наша корзина лучше обычной</h2>
+<h2 id="compare-title">До и после: витамины и минералы</h2>
 <p class="compare-summary">{{.Summary}}</p>
-<p class="hint">Обычная корзина: самые дешёвые крупы, макароны, хлеб, сахар и масло, пока не наберутся калории на неделю. Она стоит {{.BaseTotal}}, наша {{.OurTotal}}, обе из {{.Budget}}.</p>
+{{if .Key}}<ul class="key-tiles">
+{{range .Key}}<li class="tile {{.Ours.Level}}">
+<span class="tile-name">{{.Name}}</span>
+<span class="tile-values"><span class="tile-base">{{.Base.Percent}}%<span class="sr"> нормы в обычной корзине,</span></span> <span class="tile-arrow" aria-hidden="true">→</span> <span class="tile-ours">{{.Ours.Percent}}%<span class="sr"> в нашей</span></span></span>
+<span class="tile-note" aria-hidden="true">% нормы: в обычной и в нашей</span>
+</li>
+{{end}}</ul>
+{{end}}{{with .Stretched}}<p class="stretched">{{.}}</p>
+{{end}}<p class="hint">Обычная корзина: самые дешёвые крупы, макароны, хлеб, сахар и масло, пока не наберутся калории на неделю. Она стоит {{.BaseTotal}}, наша {{.OurTotal}}, обе из {{.Budget}}.</p>
+{{if .Rows}}<div class="compare-more">
+<h3>Остальные нутриенты</h3>
 <ul class="legend">
 <li><span class="swatch base"></span> Обычная корзина</li>
 <li><span class="swatch ours"></span> Наша корзина</li>
@@ -222,12 +243,13 @@
 <div class="pair-head"><span>обычная</span><span class="pct">{{.Base.Percent}}%</span></div>
 {{template "bar" .Base}}
 </div>
-<div class="pair ours{{if .Ours.Short}} short{{end}}">
+<div class="pair ours {{.Ours.Level}}">
 <div class="pair-head"><span>наша</span><span class="pct">{{.Ours.Percent}}%</span></div>
 {{template "bar" .Ours}}
 </div>
 </li>
 {{end}}
 </ul>
-</section>
+</div>
+{{end}}</section>
 {{end}}

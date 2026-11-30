@@ -486,6 +486,33 @@ func TestPlanReportsOptimal(t *testing.T) {
 	}
 }
 
+func TestPlanReportsGap(t *testing.T) {
+	p := loadPlanner(t)
+	var calls int
+	p.solver = SolverFunc(func(pr highs.Problem) (highs.Solution, error) {
+		calls++
+		sol, err := highs.Solve(pr)
+		if calls == 1 {
+			sol.Gap = 0.004
+		} else {
+			sol.Status = highs.StatusTimeLimit
+			sol.Gap = 0.3
+		}
+		return sol, err
+	})
+	res, err := p.Plan(t.Context(), Request{Budget: 3000, Members: family()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 2 {
+		t.Fatalf("solver calls = %d, want the norms phase and the price phase", calls)
+	}
+	if res.Gap != 0.004 || res.Optimal {
+		t.Errorf("gap = %v, optimal = %v, want the norms phase gap 0.004 "+
+			"and not optimal", res.Gap, res.Optimal)
+	}
+}
+
 func TestPlanHugeMaxRepeat(t *testing.T) {
 	p := loadPlanner(t)
 	var upper []float64

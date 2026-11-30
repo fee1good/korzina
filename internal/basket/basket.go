@@ -101,6 +101,7 @@ func (c Coverage) Short() bool {
 type Result struct {
 	Budget    float64
 	Optimal   bool
+	Gap       float64
 	Total     float64
 	Dishes    []Dish
 	Purchases []Purchase
@@ -306,7 +307,7 @@ func (p *Planner) Plan(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 
-	res := Result{Budget: req.Budget, Optimal: optimal}
+	res := Result{Budget: req.Budget, Optimal: optimal, Gap: sol.Gap}
 	var eaten nutrition.Vector
 	want := map[string]float64{}
 	for i, d := range dishes {
@@ -396,7 +397,7 @@ func (p *Planner) Baseline(ctx context.Context, req Request) (Result, error) {
 		return Result{}, err
 	}
 
-	res := Result{Budget: req.Budget, Optimal: optimal}
+	res := Result{Budget: req.Budget, Optimal: optimal, Gap: sol.Gap}
 	res.Purchases, res.Total = purchases(prods, packCounts(ys, sol))
 	var bought nutrition.Vector
 	for _, pc := range res.Purchases {
@@ -577,6 +578,7 @@ func (p *Planner) solve(ctx context.Context, m model) (highs.Solution, bool, err
 	if err != nil {
 		return highs.Solution{}, false, err
 	}
+	cheaper.Gap = sol.Gap
 	return cheaper, optimal && cheaper.Status == highs.StatusOptimal, nil
 }
 
