@@ -34,6 +34,19 @@ func TestParseArgsDefaults(t *testing.T) {
 	if opts.timeout != web.DefaultTimeout || opts.workers != web.DefaultWorkers {
 		t.Errorf("timeout %v workers %d, want defaults", opts.timeout, opts.workers)
 	}
+	if opts.solveLimit != 0 {
+		t.Errorf("solveLimit = %v, want 0", opts.solveLimit)
+	}
+}
+
+func TestParseArgsSolveLimit(t *testing.T) {
+	opts, err := parseArgs([]string{"--solve-limit", "6s"}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.solveLimit != 6*time.Second {
+		t.Errorf("solveLimit = %v, want 6s", opts.solveLimit)
+	}
 }
 
 func TestParseArgsRejectsBadInput(t *testing.T) {
@@ -41,6 +54,8 @@ func TestParseArgsRejectsBadInput(t *testing.T) {
 		{"--workers", "0"},
 		{"extra"},
 		{"--nope"},
+		{"--solve-limit", "-1s"},
+		{"--solve-limit", "30s", "--timeout", "20s"},
 	} {
 		if _, err := parseArgs(args, io.Discard); err == nil {
 			t.Errorf("parseArgs(%q) = nil error, want error", args)

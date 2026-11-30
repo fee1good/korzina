@@ -198,6 +198,12 @@ func NewPlanner(
 	return p, nil
 }
 
+func (p *Planner) SetTimeLimit(d time.Duration) {
+	if d > 0 {
+		p.options.TimeLimit = d
+	}
+}
+
 func undominated(prods []product) []product {
 	return slices.DeleteFunc(slices.Clone(prods), func(a product) bool {
 		return slices.ContainsFunc(prods, func(b product) bool {

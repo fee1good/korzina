@@ -935,3 +935,15 @@ func TestPlanCapsSolverTimeByDeadline(t *testing.T) {
 		}
 	}
 }
+
+func TestSetTimeLimit(t *testing.T) {
+	p := &Planner{options: highs.Options{TimeLimit: solveTimeLimit}}
+	p.SetTimeLimit(0)
+	if p.options.TimeLimit != solveTimeLimit {
+		t.Errorf("zero limit changed TimeLimit to %v", p.options.TimeLimit)
+	}
+	p.SetTimeLimit(6 * time.Second)
+	if p.options.TimeLimit != 6*time.Second {
+		t.Errorf("TimeLimit = %v, want 6s", p.options.TimeLimit)
+	}
+}

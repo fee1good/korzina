@@ -74,7 +74,7 @@ func TestProductNameOnCatalog(t *testing.T) {
 
 func TestQuantity(t *testing.T) {
 	tests := []struct {
-		p            basket.Purchase
+		p           basket.Purchase
 		qty, detail string
 	}{
 		{basket.Purchase{Name: "Морковь, Цена за 1 кг", Packs: 2,

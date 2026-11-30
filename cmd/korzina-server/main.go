@@ -20,10 +20,11 @@ import (
 const shutdownTimeout = 30 * time.Second
 
 type options struct {
-	addr    string
-	paths   dataset.Paths
-	timeout time.Duration
-	workers int
+	addr       string
+	paths      dataset.Paths
+	timeout    time.Duration
+	workers    int
+	solveLimit time.Duration
 }
 
 func main() {
@@ -54,6 +55,8 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 		"max time to wait for one basket, including the queue")
 	fs.IntVar(&opts.workers, "workers", web.DefaultWorkers,
 		"baskets solved at the same time")
+	fs.DurationVar(&opts.solveLimit, "solve-limit", 0,
+		"solver time budget for one basket, 0 keeps the built-in default")
 	if err := fs.Parse(args); err != nil {
 		return options{}, err
 	}
@@ -62,6 +65,13 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	}
 	if opts.workers < 1 {
 		return options{}, fmt.Errorf("--workers must be at least 1, got %d", opts.workers)
+	}
+	if opts.solveLimit < 0 {
+		return options{}, fmt.Errorf("--solve-limit must not be negative, got %v", opts.solveLimit)
+	}
+	if opts.solveLimit >= opts.timeout {
+		return options{}, fmt.Errorf("--solve-limit %v must be less than --timeout %v",
+			opts.solveLimit, opts.timeout)
 	}
 	return opts, nil
 }
@@ -75,6 +85,7 @@ func newServer(ctx context.Context, opts options, log *slog.Logger) (*web.Server
 	if err != nil {
 		return nil, err
 	}
+	planner.SetTimeLimit(opts.solveLimit)
 	return web.New(web.Config{
 		Data:    data,
 		Planner: planner,
