@@ -177,7 +177,7 @@ func mipGap(h unsafe.Pointer, status ModelStatus) float64 {
 	cname := C.CString("mip_gap")
 	defer C.free(unsafe.Pointer(cname))
 	var v C.double
-	if C.Highs_getDoubleInfoValue(h, cname, &v) == C.kHighsStatusError {
+	if C.Highs_getDoubleInfoValue(h, cname, &v) != C.kHighsStatusOk {
 		return fallback
 	}
 	gap := float64(v)

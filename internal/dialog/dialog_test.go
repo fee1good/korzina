@@ -570,10 +570,10 @@ func TestHowToCook(t *testing.T) {
 	if hows := buttons(got, "Как готовить: "); len(hows) != 1 {
 		t.Fatalf("how buttons = %v, want only pea_soup with a known recipe", hows)
 	}
-	if row := got[2].Buttons[0]; len(row) != 2 ||
-		row[0].Text != "Как готовить: Блюдо pea_soup" ||
-		row[1].Text != "Убрать: Блюдо pea_soup" {
-		t.Errorf("first dish row = %v", row)
+	if rows := got[2].Buttons; len(rows) < 2 || len(rows[0]) != 1 || len(rows[1]) != 1 ||
+		rows[0][0].Text != "Как готовить: Блюдо pea_soup" ||
+		rows[1][0].Text != "Убрать: Блюдо pea_soup" {
+		t.Errorf("first dish rows = %v, want how and remove on separate rows", rows)
 	}
 	before := c.s
 	got = c.press("Как готовить: Блюдо pea_soup")
@@ -587,8 +587,12 @@ func TestHowToCook(t *testing.T) {
 		t.Errorf("recipe changed the session: %+v", c.s)
 	}
 
-	_, got = c.d.Next(t.Context(), Session{Step: StepExclude}, Update{Data: "how:pea_soup"})
-	mustContain(t, got[0], "Эта кнопка уже не работает.")
+	stale := Session{Step: StepBudget}
+	next, got := c.d.Next(t.Context(), stale, Update{Data: "how:pea_soup"})
+	if len(got) != 1 || next.Step != stale.Step {
+		t.Fatalf("recipe from an old menu: session %+v, replies:%s", next, dump(got))
+	}
+	mustContain(t, got[0], "Гороховый суп\nГотовить в кастрюле")
 	_, got = c.d.Next(t.Context(), before, Update{Data: "how:pizza"})
 	mustContain(t, got[0], "Эта кнопка уже не работает.")
 }
@@ -663,10 +667,13 @@ func TestUpdateSlow(t *testing.T) {
 	}
 }
 
-func TestRemoveButtonsFitCallbackData(t *testing.T) {
+func TestDishButtonsFitCallbackData(t *testing.T) {
 	for _, r := range loadData(t).Recipes {
-		if n := len(dataRemove + ":" + r.ID); n > maxCallback {
-			t.Errorf("recipe %q: callback data %d bytes, limit %d", r.ID, n, maxCallback)
+		for _, prefix := range []string{dataRemove, dataHow} {
+			if n := len(prefix + ":" + r.ID); n > maxCallback {
+				t.Errorf("recipe %q: %s callback data %d bytes, limit %d",
+					r.ID, prefix, n, maxCallback)
+			}
 		}
 	}
 }

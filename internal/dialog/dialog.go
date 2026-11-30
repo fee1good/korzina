@@ -217,7 +217,7 @@ func (d *Dialog) onButton(ctx context.Context, s Session, data string) (Session,
 			return s, []Reply{d.failure(err)}
 		}
 		return next, replies
-	case key == dataHow && s.Step == StepResult:
+	case key == dataHow:
 		if r, ok := d.recipes[val]; ok {
 			return s, []Reply{recipeReply(r)}
 		}

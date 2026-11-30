@@ -262,3 +262,23 @@ func TestKeyboard(t *testing.T) {
 		t.Errorf("keyboard = %#v", kb)
 	}
 }
+
+func TestNewDialogServesRecipes(t *testing.T) {
+	opts, err := parseArgs([]string{
+		"--catalog", "../../data/catalog.json",
+		"--nutrients", "../../data/nutrients.csv",
+		"--norms", "../../data/norms.yaml",
+		"--recipes", "../../data/recipes.yaml",
+	}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err := newDialog(t.Context(), opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, replies := d.Next(t.Context(), dialog.Session{}, dialog.Update{Data: "how:pea_soup"})
+	if len(replies) != 1 || !strings.Contains(replies[0].Text, "Как готовить:\n1. ") {
+		t.Fatalf("how:pea_soup replies = %+v, want the recipe steps", replies)
+	}
+}

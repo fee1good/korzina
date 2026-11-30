@@ -27,11 +27,7 @@ type size struct {
 }
 
 func (s size) String() string {
-	out := strings.ReplaceAll(s.amount, ".", ",") + " " + s.unit
-	if s.unit == pieceUnit {
-		out += "."
-	}
-	return out
+	return strings.ReplaceAll(s.amount, ".", ",") + " " + s.unit
 }
 
 func (s size) oneKg() bool {

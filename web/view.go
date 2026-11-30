@@ -219,7 +219,7 @@ func (s *Server) result(f formState, res basket.Result) *resultView {
 			Name:   l.Name,
 			Amount: labels.Amount(c.Amount) + " " + l.Unit,
 			Norm:   labels.Amount(c.Norm) + " " + l.Unit,
-			Bar:    bar(l.Name, c, coverColor(c)),
+			Bar:    bar(l.Name, c),
 		})
 	}
 	for _, c := range res.Coverage {

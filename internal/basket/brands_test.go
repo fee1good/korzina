@@ -90,6 +90,20 @@ func TestMergeBrands(t *testing.T) {
 	}
 }
 
+func TestMergeBrandsSwitchesToUnboughtBrand(t *testing.T) {
+	t.Parallel()
+	prods := []product{
+		{item: catalog.Item{ID: "rye600", Category: "bread_rye", Price: 50}, grams: 600},
+		{item: catalog.Item{ID: "rye500", Category: "bread_rye", Price: 45}, grams: 500},
+		{item: catalog.Item{ID: "rye1000", Category: "bread_rye", Price: 70}, grams: 1000},
+	}
+	packs := []int{1, 1, 0}
+	got := mergeBrands(prods, packs, map[string]float64{"bread_rye": 1000}, 1000)
+	if want := []int{0, 0, 1}; !slices.Equal(got, want) {
+		t.Errorf("packs = %v, want %v", got, want)
+	}
+}
+
 func TestPlanOneBrandPerCategory(t *testing.T) {
 	t.Parallel()
 	five := append(family(),
@@ -139,11 +153,12 @@ func TestPlanOneBrandPerCategory(t *testing.T) {
 						single = min(single, k*pr.item.Price)
 					}
 				}
-				merged := res.Total - spent[cat] + single
-				if merged <= res.Budget+moneyTol {
-					t.Errorf("%s: %d brands %q, one brand gives total %.2f "+
-						"within budget %.0f", cat, len(brands[cat]), brands[cat],
-						merged, res.Budget)
+				extra := single - spent[cat]
+				merged := res.Total + extra
+				if merged <= res.Budget+moneyTol && extra <= brandShare*res.Total {
+					t.Errorf("%s: %d brands %q, one brand costs %.2f more "+
+						"and gives total %.2f within budget %.0f", cat,
+						len(brands[cat]), brands[cat], extra, merged, res.Budget)
 				}
 			}
 		})

@@ -58,5 +58,6 @@
 {{end}}
 </section>
 {{if .Shortfalls}}<p class="note">Не хватает до нормы: {{range $i, $s := .Shortfalls}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
+{{if .Almost}}<p class="note">Почти норма: {{range $i, $s := .Almost}}{{if $i}}, {{end}}{{$s}}{{end}}.</p>{{end}}
 </article>
 {{end}}

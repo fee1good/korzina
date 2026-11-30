@@ -246,20 +246,16 @@ func (d *Dialog) shopping(res basket.Result) Reply {
 func (d *Dialog) menu(res basket.Result) Reply {
 	var b strings.Builder
 	b.WriteString("Меню на неделю:\n")
-	rows := make([][]Button, 0, len(res.Dishes)+1)
+	rows := make([][]Button, 0, 2*len(res.Dishes)+1)
 	for i, dish := range res.Dishes {
 		fmt.Fprintf(&b, "%d. %s: %s\n", i+1, dish.Name, labels.Portions(dish.Portions))
-		var row []Button
 		if _, ok := d.recipes[dish.ID]; ok {
 			if data := dataHow + ":" + dish.ID; len(data) <= maxCallback {
-				row = append(row, Button{Text: "Как готовить: " + dish.Name, Data: data})
+				rows = append(rows, []Button{{Text: "Как готовить: " + dish.Name, Data: data}})
 			}
 		}
 		if data := dataRemove + ":" + dish.ID; len(data) <= maxCallback {
-			row = append(row, Button{Text: "Убрать: " + dish.Name, Data: data})
-		}
-		if len(row) > 0 {
-			rows = append(rows, row)
+			rows = append(rows, []Button{{Text: "Убрать: " + dish.Name, Data: data}})
 		}
 	}
 	b.WriteString("\nКак приготовить блюдо, покажет кнопка «Как готовить». " +

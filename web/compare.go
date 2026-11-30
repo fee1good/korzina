@@ -21,11 +21,6 @@ const (
 	normPercent  = 100
 	percentEps   = 1e-6
 
-	colorBase   = "#6b7280"
-	colorOK     = "#2e7d32"
-	colorAlmost = "#9a6700"
-	colorShort  = "#b3261e"
-
 	levelShort  = "short"
 	levelAlmost = "almost"
 	levelOK     = "ok"
@@ -43,7 +38,6 @@ type barView struct {
 	Label   string
 	Percent string
 	Width   string
-	Color   string
 	Level   string
 }
 
@@ -87,8 +81,8 @@ func compareBaskets(ours, base basket.Result) *compareView {
 		name := labels.NutrientOf(c.Nutrient).Name
 		row := compareRow{
 			Name: name,
-			Base: bar(name+", обычная корзина", b, colorBase),
-			Ours: bar(name+", наша корзина", c, coverColor(c)),
+			Base: bar(name+", обычная корзина", b),
+			Ours: bar(name+", наша корзина", c),
 		}
 		if slices.Contains(keyNutrients, c.Nutrient) {
 			v.Key = append(v.Key, row)
@@ -164,21 +158,24 @@ func joinAnd(parts []string) string {
 	return strings.Join(parts[:last], ", ") + " и " + parts[last]
 }
 
-func bar(label string, c basket.Coverage, color string) barView {
+func bar(label string, c basket.Coverage) barView {
 	return barView{
 		Label:   label,
 		Percent: percent(c),
 		Width:   barWidth(c.Percent),
-		Color:   color,
 		Level:   level(c),
 	}
 }
 
 func level(c basket.Coverage) string {
+	norm := float64(normPercent)
+	if c.Target > 0 {
+		norm = min(norm, c.Target)
+	}
 	switch {
-	case c.Percent < shortPercent-percentEps:
+	case c.Percent < min(shortPercent, norm)-percentEps:
 		return levelShort
-	case c.Percent < normPercent-percentEps:
+	case c.Percent < norm-percentEps:
 		return levelAlmost
 	default:
 		return levelOK
@@ -191,17 +188,6 @@ func percent(c basket.Coverage) string {
 		p = math.Floor(c.Percent + percentEps)
 	}
 	return strconv.FormatFloat(max(p, 0), 'f', 0, 64)
-}
-
-func coverColor(c basket.Coverage) string {
-	switch level(c) {
-	case levelShort:
-		return colorShort
-	case levelAlmost:
-		return colorAlmost
-	default:
-		return colorOK
-	}
 }
 
 func notableGain(ours, base basket.Coverage) (highlight, bool) {

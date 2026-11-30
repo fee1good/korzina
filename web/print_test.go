@@ -53,6 +53,17 @@ func TestPrintSheet(t *testing.T) {
 	}
 }
 
+func TestPrintSheetNotes(t *testing.T) {
+	fake := plannerWith(0, pct(nutrition.VitC, 80), pct(nutrition.Ca, 95), pct(nutrition.Fe, 100))
+	ts := newTestServer(t, Config{Planner: fake})
+	_, body, _ := get(t, ts, "/print?budget=3000&"+family, false)
+	mustContain(t, body, `<p class="note">Не хватает до нормы: витамин C 80%.</p>`,
+		`<p class="note">Почти норма: кальций 95%.</p>`)
+	if strings.Contains(body, "железо") {
+		t.Error("iron at 100% must not be listed on the sheet")
+	}
+}
+
 var dishNameRe = regexp.MustCompile(`<span class="dish-name">([^<]+)</span>`)
 
 func TestPrintSheetHasEveryDish(t *testing.T) {

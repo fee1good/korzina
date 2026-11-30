@@ -107,6 +107,7 @@ func TestCompareSummary(t *testing.T) {
 		cov(nutrition.Ca, 60, 100),
 		cov(nutrition.Fe, 50, 100),
 		cov(nutrition.Mg, 100, 100),
+		cov(nutrition.Folate, 100, 100),
 	}}
 	base := basket.Result{Budget: 3000, Total: 576, Coverage: []basket.Coverage{
 		cov(nutrition.Kcal, 3600, 4000),
@@ -116,6 +117,7 @@ func TestCompareSummary(t *testing.T) {
 		cov(nutrition.Ca, 10, 100),
 		cov(nutrition.Fe, 45, 100),
 		cov(nutrition.Mg, 150, 100),
+		cov(nutrition.Folate, 100, 100),
 	}}
 	v := compareBaskets(ours, base)
 	want := "На те же 3000\u00a0₽: белка в 1,8 раза больше, " +
@@ -134,8 +136,8 @@ func TestCompareSummary(t *testing.T) {
 	if !slices.Equal(key, wantKey) {
 		t.Errorf("key nutrients = %q, want %q", key, wantKey)
 	}
-	if !slices.Equal(rest, []string{"Магний", "Энергия"}) {
-		t.Errorf("other nutrients = %q, want magnesium then energy last", rest)
+	if !slices.Equal(rest, []string{"Фолаты", "Магний", "Энергия"}) {
+		t.Errorf("other nutrients = %q, want folate first and energy last", rest)
 	}
 	if c := v.Key[2]; c.Base.Percent != "0" || c.Ours.Percent != "105" ||
 		c.Ours.Level != levelOK || v.Key[0].Ours.Level != levelShort {
@@ -190,6 +192,14 @@ func TestStretchedSkipsCoveredNutrients(t *testing.T) {
 	if got := stretched(basket.Result{Budget: 3000}); got != "" {
 		t.Errorf("stretched for empty baseline = %q, want empty", got)
 	}
+	over := basket.Result{Budget: 3000, Total: 3500, Coverage: []basket.Coverage{
+		cov(nutrition.VitC, 40, 100),
+	}}
+	want = "Даже если потратить на обычную корзину все 3000\u00a0₽, " +
+		"она даст только 40% нормы витамина C."
+	if got := stretched(over); got != want {
+		t.Errorf("stretched over budget = %q\nwant                    %q", got, want)
+	}
 	full := basket.Result{Budget: 3000, Total: 3000, Coverage: []basket.Coverage{
 		cov(nutrition.VitC, 95, 100),
 	}}
@@ -211,6 +221,20 @@ func TestLevelThresholds(t *testing.T) {
 		{100, levelOK, "100"},
 		{100.4, levelOK, "100"},
 		{140.6, levelOK, "141"},
+	}
+	kcal := []struct {
+		pct   float64
+		level string
+	}{
+		{89.6, levelShort},
+		{90, levelOK},
+		{95, levelOK},
+	}
+	for _, tt := range kcal {
+		c := basket.Coverage{Nutrient: nutrition.Kcal, Percent: tt.pct, Target: 90}
+		if got := level(c); got != tt.level {
+			t.Errorf("kcal level(%v) = %q, want %q", tt.pct, got, tt.level)
+		}
 	}
 	for _, tt := range tests {
 		c := basket.Coverage{Nutrient: nutrition.Ca, Percent: tt.pct, Target: 100}
