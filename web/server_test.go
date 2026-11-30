@@ -597,3 +597,21 @@ func TestFormatting(t *testing.T) {
 		}
 	}
 }
+
+func TestWarmCachesExample(t *testing.T) {
+	data := loadData(t)
+	p, err := data.Planner()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := New(Config{Data: data, Planner: p})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Warm(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if n := s.cache.len(); n != 2 {
+		t.Errorf("cache has %d entries after warm, want plan and baseline", n)
+	}
+}

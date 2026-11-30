@@ -117,6 +117,13 @@ func run(ctx context.Context, args []string, stderr io.Writer, log *slog.Logger)
 		log.Info("listening", "addr", opts.addr)
 		errc <- hs.ListenAndServe()
 	}()
+	go func() {
+		if err := srv.Warm(ctx); err != nil {
+			log.Warn("failed to warm example basket", "error", err)
+			return
+		}
+		log.Info("example basket warmed")
+	}()
 	select {
 	case err := <-errc:
 		return err

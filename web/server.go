@@ -10,6 +10,8 @@ import (
 	"io/fs"
 	"log/slog"
 	"net/http"
+	"net/url"
+	"strings"
 	"time"
 
 	"github.com/fee1good/korzina/internal/basket"
@@ -257,6 +259,23 @@ func (s *Server) solve(
 	}
 	s.cache.put(key, res)
 	return res, nil
+}
+
+func (s *Server) Warm(ctx context.Context) error {
+	q, err := url.ParseQuery(exampleQuery)
+	if err != nil {
+		return fmt.Errorf("parse example query: %w", err)
+	}
+	req, msgs := s.request(readForm(q))
+	if len(msgs) > 0 {
+		return fmt.Errorf("example request is invalid: %s", strings.Join(msgs, "; "))
+	}
+	res, err := s.plan(ctx, req)
+	if err != nil {
+		return fmt.Errorf("plan example basket: %w", err)
+	}
+	s.compare(ctx, req, res)
+	return nil
 }
 
 func (s *Server) plan(
