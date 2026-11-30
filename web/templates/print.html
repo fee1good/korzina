@@ -14,6 +14,7 @@
 <p>Чтобы распечатать, нажмите Ctrl+P (на Mac: Cmd+P).</p>
 </div>
 {{range .Sheets}}{{template "sheet" .}}{{end}}
+{{template "footer" site}}
 </body>
 </html>
 {{end}}

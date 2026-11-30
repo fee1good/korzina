@@ -10,7 +10,7 @@
 <header class="top">
 <a class="brand" href="/">Корзина на неделю</a>
 <p>Несколько семей сразу: для каждой будет свой лист A4 с покупками и меню</p>
-<p><a href="/">Собрать корзину для одной семьи</a></p>
+<p class="nav"><a href="/">Собрать корзину для одной семьи</a> <a href="/about">Как считаем</a></p>
 </header>
 <main>
 <form class="plan-form" action="/batch/print" method="get" novalidate>
@@ -38,6 +38,7 @@
 <button type="submit" class="primary">Распечатать листы для всех семей</button>
 </form>
 </main>
+{{template "footer" site}}
 </body>
 </html>
 {{end}}

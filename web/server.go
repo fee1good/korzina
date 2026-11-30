@@ -64,6 +64,9 @@ type Server struct {
 	options    []option
 	priceDate  string
 	store      string
+	source     string
+	priceRule  string
+	rosstat    string
 	timeout    time.Duration
 	batchLimit time.Duration
 	slots      chan struct{}
@@ -80,10 +83,6 @@ func New(cfg Config) (*Server, error) {
 	if cfg.Data.Norms == nil {
 		return nil, errors.New("web: nil norms")
 	}
-	tmpl, err := template.ParseFS(assets, "templates/*.html")
-	if err != nil {
-		return nil, fmt.Errorf("parse templates: %w", err)
-	}
 	static, err := fs.Sub(assets, "static")
 	if err != nil {
 		return nil, fmt.Errorf("static files: %w", err)
@@ -95,16 +94,25 @@ func New(cfg Config) (*Server, error) {
 		categories: map[string]bool{},
 		priceDate:  cfg.Data.Catalog.Meta.CapturedAt,
 		store:      cfg.Data.Catalog.Meta.Store,
+		source:     cfg.Data.Catalog.Meta.Source,
+		priceRule:  cfg.Data.Catalog.Meta.PriceRule,
+		rosstat:    cfg.Data.Catalog.Meta.RosstatPeriod,
 		timeout:    cfg.Timeout,
 		slots:      make(chan struct{}, max(cfg.Workers, 1)),
 		cache:      newResultCache(cacheSize),
-		tmpl:       tmpl,
 		static:     http.StripPrefix("/static/", http.FileServerFS(static)),
 		log:        cfg.Logger,
 	}
 	if s.timeout <= 0 {
 		s.timeout = DefaultTimeout
 	}
+	tmpl, err := template.New("").
+		Funcs(template.FuncMap{"site": s.site}).
+		ParseFS(assets, "templates/*.html")
+	if err != nil {
+		return nil, fmt.Errorf("parse templates: %w", err)
+	}
+	s.tmpl = tmpl
 	s.batchLimit = BatchTimeout(s.timeout)
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)
@@ -122,6 +130,7 @@ func New(cfg Config) (*Server, error) {
 func (s *Server) Handler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /{$}", s.handleIndex)
+	mux.HandleFunc("GET /about", s.handleAbout)
 	mux.HandleFunc("GET /plan", s.handlePlan)
 	mux.HandleFunc("GET /print", s.handlePrint)
 	mux.HandleFunc("GET /batch", s.handleBatch)

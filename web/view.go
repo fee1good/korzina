@@ -62,10 +62,11 @@ type formView struct {
 }
 
 type pageView struct {
-	Form   formView
-	Result *resultView
-	Errors []string
-	OOB    bool
+	Form    formView
+	Result  *resultView
+	Errors  []string
+	OOB     bool
+	Example string
 }
 
 type dishView struct {
@@ -171,9 +172,10 @@ func (s *Server) page(f formState, res *resultView, errs []string) pageView {
 		})
 	}
 	return pageView{
-		Form:   v,
-		Result: res,
-		Errors: errs,
+		Form:    v,
+		Result:  res,
+		Errors:  errs,
+		Example: "/?" + exampleQuery,
 	}
 }
 

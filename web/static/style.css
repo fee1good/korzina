@@ -92,6 +92,60 @@ main {
   border: 0;
 }
 
+h1 {
+  margin: 0.4em 0 0.5em;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+
+h3 {
+  margin: 1.2em 0 0.4em;
+  font-size: 1.1rem;
+}
+
+a {
+  color: var(--accent);
+}
+
+.top .nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.intro {
+  margin: 0 0 24px;
+}
+
+.intro p {
+  margin: 0 0 10px;
+}
+
+.intro .btn {
+  margin-top: 6px;
+}
+
+.about ul {
+  padding-left: 1.2em;
+}
+
+.about li {
+  margin-bottom: 6px;
+}
+
+.foot {
+  max-width: 760px;
+  margin: 24px auto 0;
+  padding: 16px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.foot p {
+  margin: 0 0 4px;
+}
+
 h2 {
   margin: 1.6em 0 0.5em;
   font-size: 1.3rem;
