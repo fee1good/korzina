@@ -12,7 +12,7 @@
 
 - Веб для сотрудника НКО: https://korzina.135-106-174-68.sslip.io
 - Пример сразу с результатом: [мама и двое детей, 3000 ₽](https://korzina.135-106-174-68.sslip.io/plan?budget=3000&sex=f&age=30&act=1&sex=m&age=9&act=1&sex=f&age=5&act=1)
-- Telegram-бот для получателя сертификата: скоро
+- Telegram-бот для получателя сертификата: [@korzina_x5_bot](https://t.me/korzina_x5_bot)
 
 ![Результат: итог и сравнение с обычной корзиной](docs/img/result.png)
 
@@ -214,6 +214,15 @@ Let's Encrypt.
 бот запускается так: `TELEGRAM_BOT_TOKEN=... docker compose --profile bot
 up -d`. Если включить профиль `bot` без токена, бот будет завершаться и
 перезапускаться.
+
+Если сервер в России и `api.telegram.org` с него недоступен, боту нужен
+прокси. Бот понимает стандартную переменную `HTTPS_PROXY`, в том числе
+`socks5://`. Так сделано на демо-сервере: бот запущен в сети хоста
+(`network_mode: host`) с `HTTPS_PROXY=socks5://127.0.0.1:<порт>`.
+
+На небольшом сервере солверу нужно больше времени, чем на ноутбуке:
+`--solve-limit 4s` у сервера и бота в `docker-compose.yml` подобран для
+двух vCPU, при 1.8 с корзины выходили хуже.
 
 Проверить: `curl https://$DOMAIN/healthz`. Для `localhost` Caddy выпускает
 свой сертификат, поэтому `curl -k https://localhost/healthz`.
