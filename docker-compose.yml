@@ -16,7 +16,7 @@ services:
   bot:
     <<: *app
     profiles: ["bot"]
-    command: ["korzina-bot"]
+    command: ["korzina-bot", "--solve-limit", "4s"]
     environment:
       TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
 

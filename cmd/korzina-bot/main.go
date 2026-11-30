@@ -25,9 +25,10 @@ var errNoToken = errors.New(tokenEnv + " is not set: get a token from @BotFather
 	"and pass it in the environment")
 
 type options struct {
-	paths   dataset.Paths
-	timeout time.Duration
-	workers int
+	paths      dataset.Paths
+	timeout    time.Duration
+	workers    int
+	solveLimit time.Duration
 }
 
 func main() {
@@ -57,6 +58,8 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 		"max time to wait for one basket, including the queue")
 	fs.IntVar(&opts.workers, "workers", dialog.DefaultWorkers,
 		"baskets solved at the same time")
+	fs.DurationVar(&opts.solveLimit, "solve-limit", 0,
+		"solver time budget for one basket, 0 keeps the built-in default")
 	if err := fs.Parse(args); err != nil {
 		return options{}, err
 	}
@@ -65,6 +68,13 @@ func parseArgs(args []string, stderr io.Writer) (options, error) {
 	}
 	if opts.workers < 1 {
 		return options{}, fmt.Errorf("--workers must be at least 1, got %d", opts.workers)
+	}
+	if opts.solveLimit < 0 {
+		return options{}, fmt.Errorf("--solve-limit must not be negative, got %v", opts.solveLimit)
+	}
+	if opts.solveLimit >= opts.timeout {
+		return options{}, fmt.Errorf("--solve-limit %v must be less than --timeout %v",
+			opts.solveLimit, opts.timeout)
 	}
 	return opts, nil
 }
@@ -78,6 +88,7 @@ func newDialog(ctx context.Context, opts options) (*dialog.Dialog, error) {
 	if err != nil {
 		return nil, err
 	}
+	planner.SetTimeLimit(opts.solveLimit)
 	return dialog.New(dialog.Config{
 		Planner:   planner,
 		Norms:     data.Norms,

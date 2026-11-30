@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
@@ -30,6 +31,16 @@ func TestRunWithoutToken(t *testing.T) {
 	}
 }
 
+func TestParseArgsSolveLimit(t *testing.T) {
+	opts, err := parseArgs([]string{"--solve-limit", "4s"}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if opts.solveLimit != 4*time.Second {
+		t.Errorf("solveLimit = %v, want 4s", opts.solveLimit)
+	}
+}
+
 func TestParseArgs(t *testing.T) {
 	opts, err := parseArgs([]string{"--workers", "3", "--recipes", "r.yaml"}, io.Discard)
 	if err != nil {
@@ -39,7 +50,10 @@ func TestParseArgs(t *testing.T) {
 		opts.timeout != dialog.DefaultTimeout {
 		t.Errorf("opts = %+v", opts)
 	}
-	for _, args := range [][]string{{"--workers", "0"}, {"extra"}, {"--nope"}} {
+	for _, args := range [][]string{
+		{"--workers", "0"}, {"extra"}, {"--nope"},
+		{"--solve-limit", "-1s"}, {"--solve-limit", "30s", "--timeout", "20s"},
+	} {
 		if _, err := parseArgs(args, io.Discard); err == nil {
 			t.Errorf("parseArgs(%v) accepted", args)
 		}
